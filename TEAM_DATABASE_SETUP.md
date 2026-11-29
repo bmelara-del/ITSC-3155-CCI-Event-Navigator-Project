@@ -4,11 +4,11 @@ This guide explains how to run the project with **your own local PostgreSQL data
 
 ## How it works
 
-- **GitHub** stores our React/Express code, Prisma schema, migrations, and sample-data script.
+- **GitHub** stores our React/Express code, Prisma schema, migrations, and seed script.
 - **Your computer** runs its own PostgreSQL database and keeps its own private `.env` file.
 - **Our shared cloud development database** is used for approved integration tests, not everyday experiments.
 
-**Important:** Cloning GitHub does not copy someone else's database records. Migrations recreate the tables; the seed script adds sample data.
+**Important:** Cloning GitHub does not copy someone else's database records. Migrations create or update the tables; the seed script adds illustrative sample data.
 
 ## 1. Install these tools (one time)
 
@@ -85,13 +85,13 @@ Run these commands from `backend/`:
 
 ```powershell
 npm run db:generate
-npx prisma migrate deploy
+npm run db:migrate:deploy
 npm run db:seed
 ```
 
 - `db:generate` prepares Prisma Client.
-- `migrate deploy` applies the team's existing migrations to **your local database**.
-- `db:seed` adds sample records, once the team's seed script is complete.
+- `db:migrate:deploy` applies the team's existing migrations to **your local database**.
+- `db:seed` adds the sample records defined in `backend/prisma/seed.ts`.
 
 If a command fails, **stop and share the error with the team**. Don't delete the database or reset migrations to make it work.
 
@@ -151,10 +151,97 @@ If a teammate adds or changes a Prisma model, they should create and commit the 
 ```powershell
 npm ci
 npm run db:generate
-npx prisma migrate deploy
+npm run db:migrate:deploy
 ```
 
 Don't manually edit the database tables to make them match someone else's computer.
+
+## Updating an Existing Local Database
+
+These steps update an existing local database without replacing its credentials or clearing its records. Run Git commands from the repository root and npm commands from `backend/`.
+
+> **Do not reset your database to update it.** Do not run `prisma migrate reset`, `db push --force-reset`, or manually drop tables. If an update fails, stop and ask for help with the error message; do not remove matching profiles or other records to make a migration pass.
+
+### 1. Get the latest changes
+
+Save or stash any uncommitted work before switching branches.
+
+To update your local `main` branch:
+
+```powershell
+git switch main
+git pull --ff-only origin main
+```
+
+If you are working on a feature branch, fetch the latest `main` and merge it into your branch:
+
+```powershell
+git fetch origin
+git switch your-feature-branch
+git merge origin/main
+```
+
+Resolve any reported conflicts before continuing. Follow the team's agreed merge/rebase policy for shared feature branches; do not discard local work to resolve a conflict.
+
+### 2. Install backend dependencies
+
+```powershell
+cd backend
+npm ci
+```
+
+`npm ci` installs the versions recorded in `backend/package-lock.json`. The backend requires Node.js 24 or newer. Keep your existing `backend/.env` and `DATABASE_URL`; confirm it still points to **your local database**. Do not copy over an existing `.env` or use another teammate's credentials.
+
+### 3. Validate, apply migrations, and generate Prisma Client
+
+Run these commands from `backend/`:
+
+```powershell
+npm run db:validate
+npm run db:migrate:deploy
+npm run db:generate
+```
+
+- `db:validate` checks that `prisma/schema.prisma` is valid.
+- `db:migrate:deploy` applies pending, committed SQL migrations in `backend/prisma/migrations/` to the database selected by `DATABASE_URL`. The current migrations are `20261114000000_init` and `20261114010000_saved_matching_profiles`.
+- `db:generate` regenerates the Prisma Client in `backend/src/generated/prisma/` from the current schema.
+
+**Creating a migration is different from applying one.** A developer changing `backend/prisma/schema.prisma` creates a new migration with `npm run db:migrate:dev` on their development database, reviews the generated SQL, and commits the schema and migration together. Teammates applying that already committed migration run `npm run db:migrate:deploy`; it applies pending migration files and does not create a new migration. Do not use `db:migrate:dev` just to update an existing local database.
+
+### 4. Rerun the seed
+
+After migrations and Prisma Client generation succeed, run:
+
+```powershell
+npm run db:seed
+```
+
+The current `backend/prisma/seed.ts` contains illustrative sample companies and roles and uses upserts for its stable slugs and matching relationships. Rerunning it should not duplicate those seeded records. It does not delete matching profiles. Confirm `DATABASE_URL` points to your local database before running it; do not run it against a shared database unless the team has approved that operation.
+
+**Dataset note:** This checkout has no `companies.json`. The seed currently does not import a five-company real-employer dataset; Prisma Studio will show the illustrative data defined in `seed.ts`. Do not treat those sample records as verified employer information.
+
+### 5. Verify the database in Prisma Studio
+
+From `backend/`, start Prisma Studio:
+
+```powershell
+npx prisma studio
+```
+
+Open the local address it prints. Inspect `Company` and `Role` to confirm the seed records and their company associations. Inspect `RoleSkill`, `RoleCoursework`, and `RoleCareerInterest` for role matching associations, and `MatchingProfile`, `MatchingProfileSkill`, and `MatchingProfileCoursework` to confirm any existing profile records remain present. Do not edit or delete records in Studio unless that change is intentional and approved.
+
+Studio shows the contents of the database configured by `backend/.env`; it does not show another teammate's database. If you expect real employer records, first confirm that the relevant dataset and importing seed changes are present on your branch—this checkout's seed is still illustrative.
+
+### Troubleshooting migrations and seeding
+
+| Error or symptom | Safe next step |
+|---|---|
+| `DATABASE_URL` is missing or connection is refused | Check that `backend/.env` exists, PostgreSQL is running, and the URL selects your local database. Never paste the URL or password into an issue or chat. |
+| `npm ci` or Prisma Client generation fails | Check that you are in `backend/`, use Node.js 24 or newer, and install from the committed lockfile. Then rerun `npm run db:generate`. |
+| `db:migrate:deploy` says there are no pending migrations | This is normally expected when the local database is already current. |
+| A migration fails or Prisma reports a non-empty/unbaselined database | Stop. Share the exact error with the team (redact credentials) and check migration history before taking action. Do not reset, drop tables, or manually mark a migration as applied. |
+| Seed reports a unique-key, foreign-key, or missing-catalog error | Confirm migrations and `db:generate` completed, then check that the seed is targeting the intended local database. Keep profiles and catalog rows intact; share the full error without secrets if it persists. |
+| Prisma Studio shows different records than expected | Confirm its `DATABASE_URL`, then check whether the current branch's seed contains the data you expect. Separate local databases are normal. |
 
 ## Quick troubleshooting
 
