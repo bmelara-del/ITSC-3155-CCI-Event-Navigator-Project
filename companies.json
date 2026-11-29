@@ -1,0 +1,563 @@
+{
+  "dataset": "CCI Career Event Navigator — employer research",
+  "researchDate": "2026-11-16",
+  "verificationNote": "Extracted from supplied screenshots. Some Wells Fargo details come from search AI overviews, not original job pages. Status is not a live availability claim.",
+  "companies": [
+    {
+      "name": "Bank of America",
+      "industry": "Financial Services / Financial Technology",
+      "location": "Charlotte, NC (company headquarters; program locations not established by screenshot)",
+      "website": "https://www.bankofamerica.com/",
+      "careersUrl": "https://careers.bankofamerica.com/",
+      "description": "Global Technology supports banking systems, mobile and online banking, payments, infrastructure, cybersecurity, and enterprise data management.",
+      "relevantConcentrations": [
+        "Information & Systems",
+        "Cybersecurity",
+        "Artificial Intelligence"
+      ],
+      "relevantSkills": [
+        "Software Engineering",
+        "Cybersecurity",
+        "Artificial Intelligence",
+        "Enterprise Data Management"
+      ],
+      "jobs": [
+        {
+          "title": "Global Technology Analyst Program — Software Engineer",
+          "employmentType": "Internship program (10-week summer internship described)",
+          "location": null,
+          "description": "Design, develop, and maintain software applications for banking services; improve performance and security; collaborate to implement internal and customer-facing features.",
+          "responsibilities": [
+            "Design, develop, and maintain banking software",
+            "Improve system performance and security",
+            "Collaborate on new features"
+          ],
+          "requiredSkills": [],
+          "suggestedMatchingSkills": [
+            "Software Development",
+            "Application Security",
+            "Collaboration"
+          ],
+          "eligibility": [],
+          "duration": "10 weeks",
+          "dates": null,
+          "pay": null,
+          "jobUrl": null,
+          "sourcePage": "Global Technology Analyst Program Roles",
+          "status": "unverified",
+          "notes": "Screenshot shows program description and expanded Software Engineer role; no individual job posting URL or application deadline.",
+          "sourceType": "user_provided_screenshot",
+          "lastVerified": null,
+          "slug": "global-technology-software-engineer",
+          "employmentTypeCode": "INTERNSHIP",
+          "workArrangementCode": null,
+          "term": null,
+          "sourceUrl": null,
+          "externalJobId": null,
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "postingStatus": "unknown",
+          "isActive": true,
+          "matchingMode": "provisional",
+          "skills": [
+            "Software Development",
+            "Application Security"
+          ],
+          "coursework": [
+            "Introduction to Programming",
+            "Software Engineering"
+          ],
+          "careerInterests": [
+            "Software Engineering"
+          ],
+          "minimumExperienceLevelCode": null,
+          "verifiedRequiredSkills": [],
+          "matchingDataNote": "Skills and coursework are provisional mappings from supplied research, not confirmed requirements; career interests are inferred. Minimum experience is unknown.",
+          "preferredQualifications": [],
+          "jobId": null
+        }
+      ],
+      "sourceType": "user_provided_screenshot",
+      "lastVerified": null,
+      "slug": "bank-of-america",
+      "isActive": true,
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "sourceUrl": null
+    },
+    {
+      "name": "Wells Fargo",
+      "industry": "Financial Services / Financial Technology",
+      "location": "Charlotte, NC (one listed Data Engineering location)",
+      "website": "https://www.wellsfargo.com/",
+      "careersUrl": "https://www.wellsfargojobs.com/",
+      "description": "Financial services employer offering technology internships in software engineering and data engineering.",
+      "relevantConcentrations": [
+        "Information & Systems",
+        "Artificial Intelligence",
+        "Cybersecurity"
+      ],
+      "relevantSkills": [
+        "Python",
+        "SQL",
+        "Java",
+        "Data Engineering",
+        "Software Engineering"
+      ],
+      "jobs": [
+        {
+          "title": "2027 Technology Summer Internship — Software Engineering",
+          "employmentType": "Internship",
+          "location": null,
+          "description": "Ten-week technology internship focused on developing, testing and deploying scalable enterprise applications, APIs and microservices.",
+          "responsibilities": [
+            "Develop and test enterprise applications",
+            "Work with APIs and microservices",
+            "Use modern software engineering workflows"
+          ],
+          "requiredSkills": [
+            "Java",
+            "Python",
+            "C#",
+            ".NET",
+            "SQL",
+            "Cloud Technologies",
+            "Software Development Life Cycle"
+          ],
+          "suggestedMatchingSkills": [
+            "APIs",
+            "Microservices",
+            "Agile"
+          ],
+          "eligibility": [
+            "Computer Science, Computer Engineering or related STEM major",
+            "Graduation timing indicated as December 2027–June 2028; verify against official posting"
+          ],
+          "duration": "10 weeks",
+          "dates": "Typically June–August 2027",
+          "pay": null,
+          "jobUrl": "https://www.wellsfargojobs.com/en/jobs/r-574285/2027-technology-summer-internship-early-careers-software-engineering/",
+          "sourcePage": "Wells Fargo Technology internship search result / AI overview",
+          "status": "unverified",
+          "notes": "Skills and eligibility appear in a search AI overview, not a full employer posting screenshot; independently verify.",
+          "sourceType": "user_provided_screenshot",
+          "lastVerified": null,
+          "slug": "2027-software-engineering-intern",
+          "employmentTypeCode": "INTERNSHIP",
+          "workArrangementCode": null,
+          "term": "Summer 2027",
+          "sourceUrl": "https://www.wellsfargojobs.com/en/jobs/r-574285/2027-technology-summer-internship-early-careers-software-engineering/",
+          "externalJobId": "R-574285",
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "postingStatus": "unknown",
+          "isActive": true,
+          "matchingMode": "provisional",
+          "skills": [
+            "Java",
+            "Python",
+            "SQL",
+            "APIs"
+          ],
+          "coursework": [
+            "Introduction to Programming",
+            "Software Engineering",
+            "Database Design"
+          ],
+          "careerInterests": [
+            "Software Engineering"
+          ],
+          "minimumExperienceLevelCode": null,
+          "verifiedRequiredSkills": [],
+          "matchingDataNote": "Skills and coursework are provisional mappings from supplied research, not confirmed requirements; career interests are inferred. Minimum experience is unknown.",
+          "preferredQualifications": [],
+          "jobId": null
+        },
+        {
+          "title": "2027 Technology Summer Internship — Data Engineering",
+          "employmentType": "Internship",
+          "location": "Charlotte, NC; Irving, TX; Iselin, NJ (listed locations)",
+          "description": "Data engineering internship covering enterprise data pipelines, platform development, APIs and AI-enabled engineering practices.",
+          "responsibilities": [
+            "Work on data pipelines and enterprise platforms",
+            "Support APIs and data engineering workflows"
+          ],
+          "requiredSkills": [
+            "Python",
+            "SQL",
+            "Data Structures",
+            "Algorithms",
+            "Object-Oriented Programming",
+            "CI/CD",
+            "Version Control"
+          ],
+          "suggestedMatchingSkills": [
+            "Data Pipelines",
+            "AI-Assisted Engineering"
+          ],
+          "eligibility": [
+            "Pursuing a bachelor’s degree in Data Science, Computer Science, Computer Engineering or related STEM field",
+            "Expected graduation December 2027–June 2028",
+            "Must have US work authorization without current or future sponsorship"
+          ],
+          "duration": "10 weeks",
+          "dates": "June–August 2027",
+          "pay": {
+            "Charlotte, NC": "$48.08/hour",
+            "Irving, TX": "$48.08/hour",
+            "Iselin, NJ": "$60.10/hour"
+          },
+          "jobUrl": "https://www.wellsfargojobs.com/en/jobs/r-583066/2027-technology-summer-internship-early-careers-data-engineering/",
+          "sourcePage": "Wells Fargo Data Engineering internship search AI overview",
+          "status": "unverified",
+          "notes": "Hybrid schedule noted. Pay and requirements are shown in an AI overview; verify on official listing.",
+          "sourceType": "user_provided_screenshot",
+          "lastVerified": null,
+          "slug": "2027-data-engineering-intern",
+          "employmentTypeCode": "INTERNSHIP",
+          "workArrangementCode": "HYBRID",
+          "term": "Summer 2027",
+          "sourceUrl": "https://www.wellsfargojobs.com/en/jobs/r-583066/2027-technology-summer-internship-early-careers-data-engineering/",
+          "externalJobId": "R-583066",
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "postingStatus": "unknown",
+          "isActive": true,
+          "matchingMode": "provisional",
+          "skills": [
+            "Python",
+            "SQL",
+            "Version Control"
+          ],
+          "coursework": [
+            "Data Structures",
+            "Database Design"
+          ],
+          "careerInterests": [
+            "Data Science"
+          ],
+          "minimumExperienceLevelCode": null,
+          "verifiedRequiredSkills": [],
+          "matchingDataNote": "Skills and coursework are provisional mappings from supplied research, not confirmed requirements; career interests are inferred. Minimum experience is unknown.",
+          "preferredQualifications": [],
+          "jobId": null
+        }
+      ],
+      "sourceType": "user_provided_screenshot",
+      "lastVerified": null,
+      "slug": "wells-fargo",
+      "isActive": true,
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "sourceUrl": null
+    },
+    {
+      "name": "Lowe's",
+      "industry": "Retail / Retail Technology",
+      "location": "Charlotte, NC",
+      "website": "https://www.lowes.com/",
+      "careersUrl": "https://talent.lowes.com/",
+      "description": "Home improvement retailer with a Charlotte technology hub developing scalable software and digital customer experiences.",
+      "relevantConcentrations": [
+        "Information & Systems",
+        "Artificial Intelligence"
+      ],
+      "relevantSkills": [
+        "Java",
+        "Python",
+        "React",
+        ".NET",
+        "Cloud Platforms",
+        "CI/CD"
+      ],
+      "jobs": [
+        {
+          "title": "Software Engineer — Undergrad Internship — Summer 2027",
+          "employmentType": "Internship",
+          "location": "Lowe's Charlotte Technology Hub, 100 W. Worthington Avenue, Charlotte, NC",
+          "description": "Work with agile engineering teams to build and enhance applications, write scalable code, gain cloud exposure and participate in code reviews and CI/CD.",
+          "responsibilities": [
+            "Build and enhance software applications",
+            "Develop and test code using Java, Python, React or .NET",
+            "Gain exposure to Azure, GCP and DevOps tools",
+            "Participate in code reviews and CI/CD",
+            "Collaborate with UX, product and data teams"
+          ],
+          "requiredSkills": [],
+          "suggestedMatchingSkills": [
+            "Java",
+            "Python",
+            "React",
+            ".NET",
+            "Azure",
+            "GCP",
+            "Jenkins",
+            "CI/CD",
+            "Agile"
+          ],
+          "eligibility": [
+            "Pursuing a bachelor’s degree in Computer Science, Computer Engineering, Information Systems or related technical field",
+            "Expected graduation December 2027–May 2028"
+          ],
+          "preferredQualifications": [
+            "3.0 cumulative GPA or higher",
+            "Familiarity with Java, Python or JavaScript",
+            "Software engineering project experience",
+            "Analytical, problem-solving and communication skills"
+          ],
+          "duration": "10 weeks",
+          "dates": "May 24–July 30, 2027",
+          "pay": null,
+          "jobId": "JR-02623576",
+          "jobUrl": null,
+          "sourcePage": "Lowe's Software Engineer — Undergrad Internship — Summer 2027",
+          "status": "unverified",
+          "notes": "Screenshot shows an Apply Now control but not the individual posting URL. Potential conversion to full-time Launchpad program.",
+          "sourceType": "user_provided_screenshot",
+          "lastVerified": null,
+          "slug": "2027-software-engineer-intern",
+          "employmentTypeCode": "INTERNSHIP",
+          "workArrangementCode": null,
+          "term": "Summer 2027",
+          "sourceUrl": null,
+          "externalJobId": "JR-02623576",
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "postingStatus": "unknown",
+          "isActive": true,
+          "matchingMode": "provisional",
+          "skills": [
+            "Java",
+            "Python",
+            "React",
+            ".NET",
+            "CI/CD"
+          ],
+          "coursework": [
+            "Introduction to Programming",
+            "Software Engineering",
+            "Cloud Computing"
+          ],
+          "careerInterests": [
+            "Software Engineering"
+          ],
+          "minimumExperienceLevelCode": null,
+          "verifiedRequiredSkills": [],
+          "matchingDataNote": "Skills and coursework are provisional mappings from supplied research, not confirmed requirements; career interests are inferred. Minimum experience is unknown."
+        }
+      ],
+      "sourceType": "user_provided_screenshot",
+      "lastVerified": null,
+      "slug": "lowes",
+      "isActive": true,
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "sourceUrl": null
+    },
+    {
+      "name": "IBM",
+      "industry": "Enterprise Software / Artificial Intelligence",
+      "location": "Multiple US locations (including Durham, NC)",
+      "website": "https://www.ibm.com/",
+      "careersUrl": "https://www.ibm.com/careers",
+      "description": "Enterprise technology company developing AI-powered and cloud-native software.",
+      "relevantConcentrations": [
+        "Artificial Intelligence",
+        "Information & Systems"
+      ],
+      "relevantSkills": [
+        "Python",
+        "AI",
+        "LLMs",
+        "APIs",
+        "Git",
+        "Software Testing"
+      ],
+      "jobs": [
+        {
+          "title": "AI Software Engineer Intern 2027",
+          "employmentType": "Internship / Co-op (Fixed Term)",
+          "location": "Poughkeepsie, NY; Durham, NC; San Jose, CA; New York, NY",
+          "description": "Build and test AI-powered features and agentic tools, integrate LLMs with enterprise systems and APIs, evaluate AI quality and debug software.",
+          "responsibilities": [
+            "Design, build and test AI-powered features",
+            "Integrate LLMs, APIs and enterprise data",
+            "Write specifications and effective prompts",
+            "Evaluate AI behavior and failure cases",
+            "Debug models, APIs and applications",
+            "Collaborate using Git and code reviews"
+          ],
+          "requiredSkills": [
+            "Software Engineering Fundamentals",
+            "Data Structures",
+            "Algorithms",
+            "Software Design",
+            "Testing",
+            "Python",
+            "API Development"
+          ],
+          "suggestedMatchingSkills": [
+            "LLMs",
+            "AI Agents",
+            "Prompt Engineering",
+            "Git"
+          ],
+          "eligibility": [
+            "Required education: High School Diploma/GED",
+            "Preferred education: Bachelor’s degree"
+          ],
+          "duration": null,
+          "dates": "Semester: May 24–August 13, 2027; Quarter: June 14–September 3, 2027",
+          "pay": {
+            "projectedAnnualSalaryMin": 75600,
+            "projectedAnnualSalaryMax": 166320,
+            "currency": "USD",
+            "note": "Annual salary range displayed for internship; not an internship total"
+          },
+          "jobId": "137214",
+          "jobUrl": null,
+          "sourcePage": "IBM Careers — AI Software Engineer Intern 2027",
+          "status": "unverified",
+          "notes": "Posted October 30, 2026; hybrid; location assigned by employer. Screenshot shows additional requirements below visible crop; not exhaustive.",
+          "sourceType": "user_provided_screenshot",
+          "lastVerified": null,
+          "slug": "2027-ai-software-engineer-intern",
+          "employmentTypeCode": "INTERNSHIP",
+          "workArrangementCode": "HYBRID",
+          "term": "Summer 2027",
+          "sourceUrl": null,
+          "externalJobId": "137214",
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "postingStatus": "unknown",
+          "isActive": true,
+          "matchingMode": "provisional",
+          "skills": [
+            "Python",
+            "Git",
+            "Testing",
+            "API Development"
+          ],
+          "coursework": [
+            "Data Structures",
+            "Software Engineering",
+            "Machine Learning"
+          ],
+          "careerInterests": [
+            "Software Engineering",
+            "Data Science"
+          ],
+          "minimumExperienceLevelCode": null,
+          "verifiedRequiredSkills": [],
+          "matchingDataNote": "Skills and coursework are provisional mappings from supplied research, not confirmed requirements; career interests are inferred. Minimum experience is unknown.",
+          "preferredQualifications": []
+        }
+      ],
+      "sourceType": "user_provided_screenshot",
+      "lastVerified": null,
+      "slug": "ibm",
+      "isActive": true,
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "sourceUrl": null
+    },
+    {
+      "name": "Honeywell Technologies",
+      "industry": "Industrial Automation / Technology",
+      "location": "Multiple US locations; company headquartered in Charlotte, NC",
+      "website": "https://www.honeywell.com/",
+      "careersUrl": "https://careers.honeywell.com/",
+      "description": "Industrial technology company developing software for automation, connected data and AI-enabled systems.",
+      "relevantConcentrations": [
+        "Information & Systems",
+        "Artificial Intelligence"
+      ],
+      "relevantSkills": [
+        "Software Engineering",
+        "Software Development Life Cycle",
+        "Configuration Management"
+      ],
+      "jobs": [
+        {
+          "title": "Software Engineer & Computer Science — Summer 2027 Intern",
+          "employmentType": "Internship",
+          "location": "Multiple US locations (exact worksite assigned based on business needs)",
+          "description": "Design, develop and integrate complex software applications and contribute new features to Honeywell products.",
+          "responsibilities": [
+            "Design, develop and integrate software applications",
+            "Create software features and solutions",
+            "Collaborate with engineering teams"
+          ],
+          "requiredSkills": [],
+          "suggestedMatchingSkills": [
+            "Software Development Life Cycle",
+            "Configuration Management",
+            "Change Management",
+            "Communication"
+          ],
+          "eligibility": [
+            "Pursuing a bachelor’s degree or higher in Software Engineering, Computer Science or similar field",
+            "Graduation December 2027 or later",
+            "Must continue enrollment after internship",
+            "Validated academic excellence (3.0 GPA or higher)",
+            "US work authorization without current or future sponsorship"
+          ],
+          "duration": null,
+          "dates": "Summer 2027",
+          "pay": {
+            "hourlyMin": 25.5,
+            "hourlyMax": 45.0,
+            "currency": "USD"
+          },
+          "jobUrl": null,
+          "sourcePage": "Honeywell Technologies — Software Engineer & Computer Science Summer 2027 Intern",
+          "status": "unverified",
+          "notes": "Employer values SDLC, configuration management, teamwork and communication; these are not all explicitly listed as minimum qualifications.",
+          "sourceType": "user_provided_screenshot",
+          "lastVerified": null,
+          "slug": "2027-software-engineer-cs-intern",
+          "employmentTypeCode": "INTERNSHIP",
+          "workArrangementCode": null,
+          "term": "Summer 2027",
+          "sourceUrl": null,
+          "externalJobId": null,
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "postingStatus": "unknown",
+          "isActive": true,
+          "matchingMode": "provisional",
+          "skills": [
+            "Software Development Life Cycle",
+            "Configuration Management"
+          ],
+          "coursework": [
+            "Introduction to Programming",
+            "Software Engineering"
+          ],
+          "careerInterests": [
+            "Software Engineering"
+          ],
+          "minimumExperienceLevelCode": null,
+          "verifiedRequiredSkills": [],
+          "matchingDataNote": "Skills and coursework are provisional mappings from supplied research, not confirmed requirements; career interests are inferred. Minimum experience is unknown.",
+          "preferredQualifications": [],
+          "jobId": null
+        }
+      ],
+      "sourceType": "user_provided_screenshot",
+      "lastVerified": null,
+      "slug": "honeywell",
+      "isActive": true,
+      "verificationStatus": "unverified",
+      "lastVerifiedAt": null,
+      "sourceUrl": null
+    }
+  ],
+  "schemaVersion": 2,
+  "catalogPolicy": {
+    "purpose": "Curated career discovery, not live job listings",
+    "matchingMode": "provisional",
+    "note": "Matching arrays are team-reviewable curriculum mappings, not verified employer requirements. Unknown requirements must not be treated as satisfied.",
+    "verificationStatus": "unverified"
+  }
+}

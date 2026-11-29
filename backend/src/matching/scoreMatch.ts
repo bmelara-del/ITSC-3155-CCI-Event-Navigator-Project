@@ -2,7 +2,8 @@
 // Pure functions only. No database or Express code in here, so it is easy to test.
 // The result is a relevance estimate. It is not a hiring probability.
 
-export const SCORE_NOTE = 'Relevance estimate, not a hiring probability.'
+export const SCORE_NOTE =
+  'Career relevance estimate, not a hiring probability or employer-confirmed requirements.'
 
 // Weights add up to 100. Documented in docs/matching-weights.md.
 export const WEIGHTS = {
@@ -38,14 +39,15 @@ export interface RoleInput {
 export interface ScoreFactor {
   name: 'skills' | 'careerInterest' | 'coursework' | 'experience'
   weight: number
-  earned: number
+  earned: number | null
   detail: string
 }
 
 export interface MatchResult {
   roleId: string
   title: string
-  score: number
+  score: number | null
+  coveragePercent: number
   factors: ScoreFactor[]
   matchedSkills: string[]
   missingSkills: string[]
@@ -87,9 +89,9 @@ function overlapPoints(
   required: string[],
   have: Set<string>,
   weight: number,
-): { earned: number; missing: string[]; matched: string[] } {
+): { earned: number | null; missing: string[]; matched: string[] } {
   if (required.length === 0) {
-    return { earned: weight, missing: [], matched: [] }
+    return { earned: null, missing: [], matched: [] }
   }
   const matched = required.filter((item) => have.has(item))
   const missing = required.filter((item) => !have.has(item))
@@ -120,39 +122,53 @@ export function scoreMatch(
   )
 
   const interestMatch = roleInterests.includes(normalize(student.careerInterest))
-  const interestEarned = interestMatch ? WEIGHTS.careerInterest : 0
+  const interestEarned =
+    roleInterests.length === 0
+      ? null
+      : interestMatch
+        ? WEIGHTS.careerInterest
+        : 0
 
-  // Full credit if they meet the minimum, half credit if one level short.
-  const minRank = role.minimumExperienceLevel?.sortOrder ?? 0
-  const gap = Math.max(0, minRank - studentRank)
+  const minRank = role.minimumExperienceLevel?.sortOrder
+  const gap = minRank === undefined ? null : Math.max(0, minRank - studentRank)
   const experienceEarned =
-    gap === 0 ? WEIGHTS.experience : gap === 1 ? WEIGHTS.experience / 2 : 0
+    gap === null
+      ? null
+      : gap === 0
+        ? WEIGHTS.experience
+        : gap === 1
+          ? WEIGHTS.experience / 2
+          : 0
 
   const factors: ScoreFactor[] = [
     {
       name: 'skills',
       weight: WEIGHTS.skills,
-      earned: round1(skills.earned),
+      earned: skills.earned === null ? null : round1(skills.earned),
       detail:
         roleSkills.length === 0
-          ? 'Role lists no required skills.'
+          ? 'No curated skill data is available; excluded from the score.'
           : `${skills.matched.length} of ${roleSkills.length} skills matched.`,
     },
     {
       name: 'careerInterest',
       weight: WEIGHTS.careerInterest,
       earned: interestEarned,
-      detail: interestMatch
-        ? 'Role fits the chosen career interest.'
-        : 'Role does not list the chosen career interest.',
+      detail:
+        roleInterests.length === 0
+          ? 'No career-interest data is available; excluded from the score.'
+          : interestMatch
+            ? 'Role fits the chosen career interest.'
+            : 'Role does not list the chosen career interest.',
     },
     {
       name: 'coursework',
       weight: WEIGHTS.coursework,
-      earned: round1(coursework.earned),
+      earned:
+        coursework.earned === null ? null : round1(coursework.earned),
       detail:
         roleCoursework.length === 0
-          ? 'Role lists no related coursework.'
+          ? 'No curated coursework data is available; excluded from the score.'
           : `${coursework.matched.length} of ${roleCoursework.length} courses matched.`,
     },
     {
@@ -160,18 +176,35 @@ export function scoreMatch(
       weight: WEIGHTS.experience,
       earned: experienceEarned,
       detail:
-        gap === 0
-          ? 'Meets the minimum experience level.'
-          : `Below the minimum experience level by ${gap}.`,
+        gap === null
+          ? 'Minimum experience level is unknown; excluded from the score.'
+          : gap === 0
+            ? 'Meets the minimum experience level.'
+            : `Below the minimum experience level by ${gap}.`,
     },
   ]
 
-  const total = factors.reduce((sum, factor) => sum + factor.earned, 0)
+  const knownFactors = factors.filter(
+    (factor): factor is ScoreFactor & { earned: number } =>
+      factor.earned !== null,
+  )
+  const knownWeight = knownFactors.reduce(
+    (sum, factor) => sum + factor.weight,
+    0,
+  )
+  const totalEarned = knownFactors.reduce(
+    (sum, factor) => sum + factor.earned,
+    0,
+  )
 
   return {
     roleId: role.roleId,
     title: role.title,
-    score: Math.round(total),
+    score:
+      knownWeight === 0
+        ? null
+        : Math.round((totalEarned / knownWeight) * 100),
+    coveragePercent: Math.round((knownWeight / 100) * 100),
     factors,
     matchedSkills: skills.matched,
     missingSkills: skills.missing,
@@ -187,7 +220,14 @@ export function rankRoles(
 ): MatchResult[] {
   return roles
     .map((role) => scoreMatch(student, role))
-    .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
+    .sort((a, b) => {
+      if (a.score === null && b.score !== null) return 1
+      if (b.score === null && a.score !== null) return -1
+      return (
+        (b.score ?? 0) - (a.score ?? 0) ||
+        a.title.localeCompare(b.title)
+      )
+    })
 }
 
 function round1(value: number): number {

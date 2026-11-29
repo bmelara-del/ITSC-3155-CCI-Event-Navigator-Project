@@ -12,6 +12,7 @@ const recommendation = {
   companyName: 'Example Company',
   companySlug: 'example-company',
   score: 85,
+  coveragePercent: 100,
   factors: [
     { name: 'skills', weight: 40, earned: 30, detail: '3 of 4 skills matched.' },
     {
@@ -37,6 +38,20 @@ const recommendation = {
   missingSkills: ['sql'],
   missingCoursework: ['databases'],
   note: 'Relevance estimate, not a hiring probability.',
+  companyCareersUrl: null,
+  companySourceUrl: null,
+  companySourceType: 'user_provided_screenshot',
+  companyVerificationStatus: 'unverified',
+  companyLastVerifiedAt: null,
+  sourceUrl: null,
+  sourceType: null,
+  sourcePage: null,
+  externalJobId: null,
+  verificationStatus: 'unverified',
+  lastVerifiedAt: null,
+  postingStatus: 'unknown',
+  matchingMode: 'provisional',
+  matchingDataNote: null,
 }
 
 describe('fetchRecommendations', () => {
@@ -101,5 +116,29 @@ describe('fetchRecommendations', () => {
     await expect(fetchRecommendations()).rejects.toThrow(
       'The recommendations response was invalid.',
     )
+  })
+
+  it('accepts unknown factors without treating them as earned points', async () => {
+    const incompleteRecommendation = {
+      ...recommendation,
+      score: null,
+      coveragePercent: 0,
+      factors: recommendation.factors.map((factor) => ({
+        ...factor,
+        earned: null,
+        detail: 'Unknown; excluded from the score.',
+      })),
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ recommendations: [incompleteRecommendation] }),
+      })),
+    )
+
+    await expect(fetchRecommendations()).resolves.toEqual([
+      incompleteRecommendation,
+    ])
   })
 })

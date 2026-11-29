@@ -7,6 +7,11 @@ const companySummarySelect = {
   industry: true,
   description: true,
   website: true,
+  careersUrl: true,
+  sourceUrl: true,
+  sourceType: true,
+  verificationStatus: true,
+  lastVerifiedAt: true,
   isActive: true,
   createdAt: true,
   updatedAt: true,
@@ -26,6 +31,15 @@ const companyDetailsSelect = {
       employmentType: true,
       workArrangement: true,
       term: true,
+      sourceUrl: true,
+      sourceType: true,
+      sourcePage: true,
+      externalJobId: true,
+      verificationStatus: true,
+      lastVerifiedAt: true,
+      postingStatus: true,
+      matchingMode: true,
+      matchingDataNote: true,
       minimumExperienceLevelId: true,
       isActive: true,
       createdAt: true,
@@ -104,13 +118,14 @@ export function createCompanyRepository(
   return {
     list() {
       return prisma.company.findMany({
+        where: { isActive: true },
         select: companySummarySelect,
         orderBy: { name: 'asc' },
       })
     },
     async findById(companyId) {
-      const company = await prisma.company.findUnique({
-        where: { companyId },
+      const company = await prisma.company.findFirst({
+        where: { companyId, isActive: true },
         select: companyDetailsSelect,
       })
 
