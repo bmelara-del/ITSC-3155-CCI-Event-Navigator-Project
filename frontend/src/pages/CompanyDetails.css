@@ -50,35 +50,36 @@
 }
 
 .company-details__skill-list {
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 18px 65px;
+  justify-content: flex-start;
+  gap: 12px;
   margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .company-details__skill {
-  position: relative;
-  width: 158px;
-  height: 76px;
-  display: grid;
-  flex: 0 0 158px;
-  place-items: center;
-  font-size: 24px;
-  line-height: 1;
-}
-
-.company-details__skill img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 158px;
-  height: 76px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1px solid #b2d4ba;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  background: #e5f2e8;
+  color: #046a38;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .company-details__skill span {
-  position: relative;
+  min-width: 0;
 }
 
 .company-details__match {
@@ -173,10 +174,6 @@
     padding-top: 50px;
   }
 
-  .company-details__skill-list {
-    column-gap: 24px;
-  }
-
   .company-details__match-background {
     display: none;
   }
@@ -220,12 +217,7 @@
   }
 
   .company-details__skill-list {
-    gap: 14px;
     margin-top: 16px;
-  }
-
-  .company-details__skill {
-    font-size: 20px;
   }
 
   .company-details__match {

@@ -123,7 +123,7 @@ test('two levels below the minimum gets no experience points', () => {
   assert.equal(experience?.earned, 0)
 })
 
-test('a role with no listed skills or courses does not punish the student', () => {
+test('empty skill and coursework lists are unknown rather than full credit', () => {
   const openRole: RoleInput = {
     ...softwareRole,
     skills: [],
@@ -132,8 +132,41 @@ test('a role with no listed skills or courses does not punish the student', () =
   const result = scoreMatch(dataStudent, openRole)
   const skills = result.factors.find((f) => f.name === 'skills')
   const coursework = result.factors.find((f) => f.name === 'coursework')
-  assert.equal(skills?.earned, WEIGHTS.skills)
-  assert.equal(coursework?.earned, WEIGHTS.coursework)
+  assert.equal(skills?.earned, null)
+  assert.equal(coursework?.earned, null)
+  assert.equal(skills?.detail, 'No curated skill data is available; excluded from the score.')
+  assert.equal(coursework?.detail, 'No curated coursework data is available; excluded from the score.')
+  assert.equal(result.coveragePercent, 40)
+  assert.equal(result.score, 38)
+})
+
+test('an unknown minimum experience is excluded from scoring', () => {
+  const role: RoleInput = {
+    ...softwareRole,
+    minimumExperienceLevel: null,
+  }
+  const result = scoreMatch(strongSoftware, role)
+  const experience = result.factors.find((f) => f.name === 'experience')
+
+  assert.equal(experience?.earned, null)
+  assert.equal(result.coveragePercent, 85)
+  assert.equal(result.score, 100)
+  assert.match(experience?.detail ?? '', /unknown; excluded from the score/)
+})
+
+test('a role with no known matching factors has no numeric score', () => {
+  const role: RoleInput = {
+    ...softwareRole,
+    careerInterests: [],
+    skills: [],
+    coursework: [],
+    minimumExperienceLevel: null,
+  }
+  const result = scoreMatch(strongSoftware, role)
+
+  assert.equal(result.score, null)
+  assert.equal(result.coveragePercent, 0)
+  assert.ok(result.factors.every((factor) => factor.earned === null))
 })
 
 test('the same input always gives the same score', () => {

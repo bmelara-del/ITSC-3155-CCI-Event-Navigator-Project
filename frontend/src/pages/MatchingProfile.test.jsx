@@ -121,6 +121,20 @@ describe('MatchingProfile', () => {
 
     await user.click(screen.getByRole('button', { name: '+ Show More skills' }))
     expect(screen.getByRole('button', { name: 'TypeScript' })).toBeInTheDocument()
+    for (const skill of [
+      'Software Development',
+      'Application Security',
+      'APIs',
+      'Version Control',
+      '.NET',
+      'CI/CD',
+      'Testing',
+      'API Development',
+      'Software Development Life Cycle',
+      'Configuration Management',
+    ]) {
+      expect(screen.getByRole('button', { name: skill })).toBeInTheDocument()
+    }
 
     const search = screen.getByRole('searchbox', { name: 'Search skills' })
     await user.type(search, 'docker')

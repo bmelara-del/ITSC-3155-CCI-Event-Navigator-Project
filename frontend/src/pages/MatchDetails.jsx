@@ -11,12 +11,12 @@ import './MatchDetails.css'
 
 const INITIAL_COMPLETED_TASKS = [true, true, false, false]
 
-const UNAVAILABLE_METRICS = [
-  'Skills alignment',
-  'Career interests',
-  'Work style and culture',
-  'Location and schedule',
-]
+const FACTOR_LABELS = {
+  skills: 'Skills alignment',
+  careerInterest: 'Career interest',
+  coursework: 'Coursework',
+  experience: 'Experience',
+}
 
 const DEFAULT_QUESTIONS = [
   'Tell us about a project where you used your skills to solve a problem.',
@@ -75,7 +75,12 @@ function getRecordNames(records, property) {
     : []
 }
 
-function getApiRecommendation(company, preferredRoleName, preferredRoleId) {
+function getApiRecommendation(
+  company,
+  preferredRoleName,
+  preferredRoleId,
+  selectedMatch,
+) {
   if (
     !company ||
     typeof company.companyId !== 'string' ||
@@ -110,6 +115,11 @@ function getApiRecommendation(company, preferredRoleName, preferredRoleId) {
     name: company.name,
     industry: company.industry,
     description: company.description,
+    companyCareersUrl: company.careersUrl,
+    companySourceUrl: company.sourceUrl,
+    companySourceType: company.sourceType,
+    companyVerificationStatus: company.verificationStatus,
+    companyLastVerifiedAt: company.lastVerifiedAt,
     roles: roles
       .map((role) => role?.title)
       .filter((title) => typeof title === 'string' && title.length > 0),
@@ -120,9 +130,25 @@ function getApiRecommendation(company, preferredRoleName, preferredRoleId) {
     workArrangement: primaryRole.workArrangement,
     term: primaryRole.term,
     minimumExperienceLevel: primaryRole.minimumExperienceLevel?.label,
+    sourceUrl: primaryRole.sourceUrl,
+    sourceType: primaryRole.sourceType,
+    sourcePage: primaryRole.sourcePage,
+    externalJobId: primaryRole.externalJobId,
+    verificationStatus: primaryRole.verificationStatus,
+    lastVerifiedAt: primaryRole.lastVerifiedAt,
+    postingStatus: primaryRole.postingStatus,
+    matchingMode: primaryRole.matchingMode,
+    matchingDataNote: primaryRole.matchingDataNote,
     skills: getRecordNames(primaryRole.skills, 'name'),
     coursework: getRecordNames(primaryRole.coursework, 'name'),
     careerInterests: getRecordNames(primaryRole.careerInterests, 'label'),
+    score: selectedMatch?.score ?? null,
+    coveragePercent: selectedMatch?.coveragePercent ?? null,
+    factors: selectedMatch?.factors ?? [],
+    matchedSkills: selectedMatch?.matchedSkills ?? [],
+    missingSkills: selectedMatch?.missingSkills ?? [],
+    missingCoursework: selectedMatch?.missingCoursework ?? [],
+    note: selectedMatch?.note ?? null,
   }
 }
 
@@ -137,17 +163,26 @@ function formatWorkArrangement(value) {
     .join(' ')
 }
 
-function MetricBar({ metric }) {
+function MetricBar({ factor }) {
+  const earnedPercent =
+    factor.earned === null || factor.weight === 0
+      ? 0
+      : (factor.earned / factor.weight) * 100
+
   return (
     <div className="match-details__metric">
       <div className="match-details__metric-heading">
-        <h3>{metric}</h3>
-        <span>Unavailable</span>
+        <h3>{FACTOR_LABELS[factor.name] ?? factor.name}</h3>
+        <span>
+          {factor.earned === null
+            ? 'Unknown'
+            : `${factor.earned} / ${factor.weight}`}
+        </span>
       </div>
       <div className="match-details__metric-track" aria-hidden="true">
-        <span style={{ width: '0%' }} />
+        <span style={{ width: `${earnedPercent}%` }} />
       </div>
-      <p>Not provided by the matching service.</p>
+      <p>{factor.detail}</p>
     </div>
   )
 }
@@ -226,6 +261,7 @@ function MatchDetails({
                 company,
                 preferredRoleName,
                 preferredRoleId,
+                selectedRecommendation,
               )
             : null
 
@@ -252,7 +288,13 @@ function MatchDetails({
     return () => {
       active = false
     }
-  }, [companySlug, preferredRoleId, preferredRoleName, retryCount])
+  }, [
+    companySlug,
+    preferredRoleId,
+    preferredRoleName,
+    retryCount,
+    selectedRecommendation,
+  ])
 
   if (!recommendation) {
     const isLoading = loadStatus === 'loading'
@@ -317,12 +359,18 @@ function MatchDetails({
     ? formatWorkArrangement(recommendation.employmentType)
     : null
   const term = recommendation.term || recommendation.role?.term
+  const scoreValue = recommendation.score ?? recommendation.matchPercent
   const score =
-    Number.isFinite(recommendation.matchPercent) &&
-    recommendation.matchPercent >= 0 &&
-    recommendation.matchPercent <= 100
-      ? recommendation.matchPercent
+    Number.isFinite(scoreValue) && scoreValue >= 0 && scoreValue <= 100
+      ? scoreValue
       : null
+  const coveragePercent = recommendation.coveragePercent
+  const factors = Array.isArray(recommendation.factors)
+    ? recommendation.factors
+    : []
+  const isProvisional =
+    recommendation.matchingMode === 'provisional' ||
+    recommendation.verificationStatus !== 'verified'
   const profileSkills = getStringList(matchingProfile.skills)
   const roleSkills = getStringList(
     recommendation.skillsToBuild ?? recommendation.skills,
@@ -368,18 +416,18 @@ function MatchDetails({
       student: `Career interest: ${matchingProfile.careerInterest || 'Not provided'}`,
       company: [
         `Industry: ${recommendation.industry || 'Not provided'}`,
-        `Role interests: ${roleCareerInterests.join(', ') || 'Not specified'}`,
+        `Career interests: ${roleCareerInterests.join(', ') || 'Not available'}`,
       ].join(' · '),
     },
     {
       student: `Skills selected: ${profileSkills.join(', ') || 'None selected'}`,
-      company: `Skills listed: ${getStringList(recommendation.skills).join(', ') || 'Not provided'}`,
+      company:       `Curated matching skills: ${getStringList(recommendation.skills).join(', ') || 'Not available'}`,
     },
     {
       student: `Coursework: ${coursework.join(', ') || 'None selected'}`,
       company: [
-        `Required coursework: ${roleCoursework.join(', ') || 'Not specified'}`,
-        `Minimum experience: ${recommendation.minimumExperienceLevel || 'Not specified'}`,
+        `Related coursework: ${roleCoursework.join(', ') || 'Not available'}`,
+        `Minimum experience: ${recommendation.minimumExperienceLevel || 'Unknown'}`,
       ].join(' · '),
     },
   ]
@@ -433,6 +481,15 @@ function MatchDetails({
                   .filter(Boolean)
                   .join(' · ')}
               </p>
+              <p>
+                Company verification:{' '}
+                {recommendation.companyVerificationStatus || 'Not provided'} ·
+                Role verification: {recommendation.verificationStatus || 'Not provided'} ·
+                Posting status: {recommendation.postingStatus || 'Not provided'}
+              </p>
+              {recommendation.externalJobId && (
+                <p>External job ID: {recommendation.externalJobId}</p>
+              )}
             </div>
             <div
               className="match-details__score"
@@ -448,6 +505,57 @@ function MatchDetails({
               <span>{score === null ? 'N/A' : `${score}%`}</span>
             </div>
           </section>
+
+          {isProvisional && (
+            <p className="match-details__prototype-note" role="status">
+              Provisional career match. Curated skills, coursework, and career
+              interests are not employer-confirmed requirements. Catalog
+              activity does not mean applications are open.
+            </p>
+          )}
+          {recommendation.matchingDataNote && (
+            <p className="match-details__prototype-note">
+              {recommendation.matchingDataNote}
+            </p>
+          )}
+          <p className="match-details__prototype-note">
+            {recommendation.companyCareersUrl && (
+              <a
+                href={recommendation.companyCareersUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Employer careers site
+              </a>
+            )}
+            {recommendation.companySourceUrl && (
+              <>
+                {recommendation.companyCareersUrl ? ' · ' : ''}
+                <a
+                  href={recommendation.companySourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Company source
+                </a>
+              </>
+            )}
+            {recommendation.sourceUrl && (
+              <>
+                {recommendation.companyCareersUrl ||
+                recommendation.companySourceUrl
+                  ? ' · '
+                  : ''}
+                <a
+                  href={recommendation.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Role source
+                </a>
+              </>
+            )}
+          </p>
 
           <section
             className="match-details__record-descriptions"
@@ -476,29 +584,34 @@ function MatchDetails({
             <header className="match-details__section-heading">
               <h2 id="match-details-why-heading">Why you matched</h2>
               <p>
-                Match scores and explanations are not available yet. Company
-                and role details are shown below when available.
+                {score === null
+                  ? 'A personalized score is unavailable because no matching factors could be scored.'
+                  : `Provisional career relevance score based on ${coveragePercent ?? 0}% of the matching-factor weights.`}
               </p>
               <p className="match-details__prototype-note">
-                Matching results are not provided by the current backend.
+                {recommendation.note ||
+                  'A relevance estimate is not a hiring probability.'}
               </p>
             </header>
             <div className="match-details__metrics">
-              {UNAVAILABLE_METRICS.map((metric) => (
-                <MetricBar key={metric} metric={metric} />
+              {factors.map((factor) => (
+                <MetricBar key={factor.name} factor={factor} />
               ))}
+              {factors.length === 0 && (
+                <p>No scored matching factors were provided for this view.</p>
+              )}
             </div>
           </section>
 
           <section
             className="match-details__comparison"
-            aria-label="What you told us versus what the company needs"
+            aria-label="Your profile compared with curated role associations"
           >
             <table>
               <thead>
                 <tr>
-                  <th scope="col">What you told us</th>
-                  <th scope="col">What {companyName} needs</th>
+                  <th scope="col">Your profile</th>
+                  <th scope="col">Curated role associations</th>
                 </tr>
               </thead>
               <tbody>

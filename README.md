@@ -5,14 +5,14 @@ ITSC 3155 · UNC Charlotte · Sprint 2 in progress
 > **Source review:** November 14–15, 2026, based on uploaded project archive (5). “Implemented” means code exists; live PostgreSQL, cloud access, browser behavior, and GitHub board status were not independently verified during this review. Earlier local checks were reported in conversation.
 
 ## Purpose
-Help CCI students explore companies and roles, record career interests and skills, view recommendations, and prepare for employer conversations. Current sample company/recommendation data is illustrative, not verified employer information.
+Help CCI students explore companies and roles, record career interests and skills, view recommendations, and prepare for employer conversations. The employer catalog is preliminary career-discovery research: role matching associations are provisional, employer verification is not claimed, and active catalog records are not live vacancy announcements.
 
 ## Current implementation
 - React 19 + Vite 8, React Router 8, responsive green-and-white Figma-derived UI.
 - Pages: Home, Explore Companies, Company Details, Matching Profile, Recommendations, Match Details & Prep, Student Profile.
 - **Saved Matching Profile** is rendered inside `MatchingProfile.jsx` when `GET /api/matching-profile` finds a saved profile. Students can edit and save using `PUT /api/matching-profile`.
-- Recommendations independently retrieves the saved profile and handles loading, missing-profile, and API-error states. **Recommendation cards are still sample fixtures, not calculated rankings.**
-- Match Details retrieves company information through the API by slug-to-UUID lookup and includes demo preparation content; calculated match scores are unavailable.
+- Recommendations independently retrieves the saved profile and calculates relevance rankings through the backend. Unknown matching factors are excluded and reported through score coverage.
+- Match Details retrieves company and role information through the API by slug-to-UUID lookup and carries the selected recommendation score. Provisional role associations are labeled as not employer-confirmed.
 - Explore Companies and Company Details still use `frontend/src/data/companies.js`, so database edits do not update those pages yet.
 - Express 5 + Prisma 7 + PostgreSQL driver adapter, company endpoints, matching-profile endpoints, initial and matching-profile migrations, seed script, API tests.
 - Student Profile is separate and uses browser localStorage; there is no production authentication.
@@ -26,7 +26,7 @@ Help CCI students explore companies and roles, record career interests and skill
 | GET | `/api/matching-profile` | Saved development-student profile; 404 when absent |
 | PUT | `/api/matching-profile` | Create/update saved development-student questionnaire |
 
-There is **no implemented match-scoring API**. Matching profile identity is a hard-coded development-only UUID; all users of the same backend share that test profile. Do not use with real student data.
+There is no generic `/api/matches` endpoint; `GET /api/recommendations` returns relevance estimates. Matching profile identity is a hard-coded development-only UUID; all users of the same backend share that test profile. Do not use with real student data.
 
 ## Local setup
 Requires Node.js 24+, npm, PostgreSQL and a locally configured `backend/.env` copied from `.env.example`.

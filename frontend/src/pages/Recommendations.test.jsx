@@ -148,6 +148,7 @@ const apiRecommendations = recommendationFixtures.map((fixture) => ({
   companyName: fixture.companyName,
   companySlug: fixture.companySlug,
   score: fixture.score,
+  coveragePercent: 100,
   factors: [
     {
       name: 'skills',
@@ -177,7 +178,21 @@ const apiRecommendations = recommendationFixtures.map((fixture) => ({
   matchedSkills: fixture.matchedSkills,
   missingSkills: ['Kubernetes'],
   missingCoursework: [],
-  note: 'Fictional test match, not a hiring probability.',
+  note: 'Career relevance estimate, not a hiring probability or employer-confirmed requirements.',
+  companyCareersUrl: null,
+  companySourceUrl: null,
+  companySourceType: 'user_provided_screenshot',
+  companyVerificationStatus: 'unverified',
+  companyLastVerifiedAt: null,
+  sourceUrl: null,
+  sourceType: 'user_provided_screenshot',
+  sourcePage: null,
+  externalJobId: null,
+  verificationStatus: 'unverified',
+  lastVerifiedAt: null,
+  postingStatus: 'unknown',
+  matchingMode: 'provisional',
+  matchingDataNote: 'Test associations are provisional.',
 }))
 
 function jsonResponse(body, status = 200) {
@@ -310,6 +325,16 @@ describe('Recommendations', () => {
       recommendations.getByText('Junior Data Platform Developer'),
     ).toBeInTheDocument()
     expect(recommendations.getByText('98% Match')).toBeInTheDocument()
+    expect(
+      within(recommendations.getAllByRole('article')[0]).getByText(
+        /Provisional career match/,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      within(recommendations.getAllByRole('article')[0]).getByText(
+        /Matching data coverage: 100%/,
+      ),
+    ).toBeInTheDocument()
     expect(recommendations.getAllByRole('link', { name: /View Match Details/ }))
       .toHaveLength(6)
   })
@@ -525,6 +550,8 @@ describe('Recommendations', () => {
     expect(
       screen.getByText('Improve cloud reliability at Cedar Signal Labs.'),
     ).toBeInTheDocument()
+    expect(screen.getByText('94%')).toBeInTheDocument()
+    expect(screen.getByText(/Provisional career match/)).toBeInTheDocument()
     expect(screen.getByText(/Skills selected: Python, SQL, Git/))
       .toBeInTheDocument()
   })

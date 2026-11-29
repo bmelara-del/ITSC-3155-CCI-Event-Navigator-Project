@@ -156,23 +156,25 @@ describe('MatchDetails', () => {
     expect(
       screen.getByText('Build and maintain financial software.'),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Role interests: Software Engineering/))
+    expect(screen.getByText(/Career interests: Software Engineering/))
       .toBeInTheDocument()
-    expect(screen.getByText(/Required coursework: Database Design, Machine Learning/))
+    expect(screen.getByText(/Related coursework: Database Design, Machine Learning/))
       .toBeInTheDocument()
     expect(screen.getByText('N/A')).toBeInTheDocument()
     expect(
-      screen.getByText(/Matching results are not provided by the current backend/),
+      screen.getByText(/Provisional career match/),
     ).toBeInTheDocument()
-    expect(screen.getAllByText('Unavailable')).toHaveLength(4)
+    expect(
+      screen.getByText('No scored matching factors were provided for this view.'),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('region', {
-        name: 'What you told us versus what the company needs',
+        name: 'Your profile compared with curated role associations',
       }),
     ).toBeInTheDocument()
     expect(screen.getByText(/Skills selected: Java, SQL, Git/))
       .toBeInTheDocument()
-    expect(screen.getByText(/Skills listed: Python, SQL, Cloud/))
+    expect(screen.getByText(/Curated matching skills: Python, SQL, Cloud/))
       .toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Questions to be ready for' }),
@@ -368,7 +370,7 @@ describe('MatchDetails', () => {
     expect(screen.getByText(/Backend Engineer · Raleigh, NC · Remote · Fall 2027/))
       .toBeInTheDocument()
     expect(screen.getByText('Build API services.')).toBeInTheDocument()
-    expect(screen.getByText('Skills listed: Kubernetes')).toBeInTheDocument()
+    expect(screen.getByText('Curated matching skills: Kubernetes')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
       'http://localhost:3001/api/companies',

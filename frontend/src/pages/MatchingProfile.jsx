@@ -55,6 +55,16 @@ const additionalSkills = [
   'HTML & CSS',
   'C#',
   'Azure',
+  'Software Development',
+  'Application Security',
+  'APIs',
+  'Version Control',
+  '.NET',
+  'CI/CD',
+  'Testing',
+  'API Development',
+  'Software Development Life Cycle',
+  'Configuration Management',
 ]
 
 const allSkills = [...initialSkills, ...additionalSkills]

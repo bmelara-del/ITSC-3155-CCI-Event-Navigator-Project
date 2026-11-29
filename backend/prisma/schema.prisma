@@ -22,15 +22,20 @@ enum WorkArrangement {
 }
 
 model Company {
-  companyId   String   @id @default(uuid()) @map("company_id") @db.Uuid
-  slug        String   @unique @db.VarChar(120)
-  name        String   @db.VarChar(200)
-  industry    String   @db.VarChar(120)
-  description String?  @db.Text
-  website     String?  @db.VarChar(2048)
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  companyId          String    @id @default(uuid()) @map("company_id") @db.Uuid
+  slug               String    @unique @db.VarChar(120)
+  name               String    @db.VarChar(200)
+  industry           String    @db.VarChar(120)
+  description        String?   @db.Text
+  website            String?   @db.VarChar(2048)
+  careersUrl         String?   @map("careers_url") @db.VarChar(2048)
+  sourceUrl          String?   @map("source_url") @db.VarChar(2048)
+  sourceType         String?   @map("source_type") @db.VarChar(80)
+  verificationStatus String    @default("unverified") @map("verification_status") @db.VarChar(40)
+  lastVerifiedAt     DateTime? @map("last_verified_at") @db.Timestamptz(6)
+  isActive           Boolean   @default(true) @map("is_active")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   roles Role[]
 
@@ -48,6 +53,15 @@ model Role {
   employmentType           EmploymentType?  @map("employment_type")
   workArrangement          WorkArrangement? @map("work_arrangement")
   term                     String?          @db.VarChar(80)
+  sourceUrl                String?          @map("source_url") @db.VarChar(2048)
+  sourceType               String?          @map("source_type") @db.VarChar(80)
+  sourcePage               String?          @map("source_page") @db.Text
+  externalJobId            String?          @map("external_job_id") @db.VarChar(120)
+  verificationStatus       String           @default("unverified") @map("verification_status") @db.VarChar(40)
+  lastVerifiedAt           DateTime?        @map("last_verified_at") @db.Timestamptz(6)
+  postingStatus            String           @default("unknown") @map("posting_status") @db.VarChar(40)
+  matchingMode             String           @default("provisional") @map("matching_mode") @db.VarChar(40)
+  matchingDataNote         String?          @map("matching_data_note") @db.Text
   minimumExperienceLevelId String?          @map("minimum_experience_level_id") @db.Uuid
   isActive                 Boolean          @default(true) @map("is_active")
   createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -71,7 +85,7 @@ model Skill {
   normalizedName String   @unique @map("normalized_name") @db.VarChar(120)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  roles RoleSkill[]
+  roles            RoleSkill[]
   matchingProfiles MatchingProfileSkill[]
 
   @@map("skills")
@@ -95,7 +109,7 @@ model Coursework {
   normalizedName String   @unique @map("normalized_name") @db.VarChar(180)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  roles RoleCoursework[]
+  roles            RoleCoursework[]
   matchingProfiles MatchingProfileCoursework[]
 
   @@map("coursework")
@@ -119,7 +133,7 @@ model CareerInterest {
   label            String   @unique @db.VarChar(120)
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  roles RoleCareerInterest[]
+  roles            RoleCareerInterest[]
   matchingProfiles MatchingProfile[]
 
   @@map("career_interests")
@@ -144,22 +158,22 @@ model ExperienceLevel {
   sortOrder         Int      @unique @map("sort_order")
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  rolesAtLevel Role[] @relation("RoleMinimumExperience")
+  rolesAtLevel     Role[]            @relation("RoleMinimumExperience")
   matchingProfiles MatchingProfile[]
 
   @@map("experience_levels")
 }
 
 model MatchingProfile {
-  profileId          String   @id @default(uuid()) @map("profile_id") @db.Uuid
-  studentId          String   @unique @map("student_id") @db.Uuid
-  careerInterestId   String   @map("career_interest_id") @db.Uuid
-  experienceLevelId  String   @map("experience_level_id") @db.Uuid
-  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  profileId         String   @id @default(uuid()) @map("profile_id") @db.Uuid
+  studentId         String   @unique @map("student_id") @db.Uuid
+  careerInterestId  String   @map("career_interest_id") @db.Uuid
+  experienceLevelId String   @map("experience_level_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  careerInterest  CareerInterest  @relation(fields: [careerInterestId], references: [careerInterestId], onDelete: Restrict, onUpdate: Cascade)
-  experienceLevel ExperienceLevel @relation(fields: [experienceLevelId], references: [experienceLevelId], onDelete: Restrict, onUpdate: Cascade)
+  careerInterest  CareerInterest              @relation(fields: [careerInterestId], references: [careerInterestId], onDelete: Restrict, onUpdate: Cascade)
+  experienceLevel ExperienceLevel             @relation(fields: [experienceLevelId], references: [experienceLevelId], onDelete: Restrict, onUpdate: Cascade)
   skills          MatchingProfileSkill[]
   coursework      MatchingProfileCoursework[]
 
@@ -183,12 +197,12 @@ model MatchingProfileSkill {
 }
 
 model MatchingProfileCoursework {
-  profileId   String @map("profile_id") @db.Uuid
+  profileId    String @map("profile_id") @db.Uuid
   courseworkId String @map("coursework_id") @db.Uuid
-  position    Int
+  position     Int
 
-  profile   MatchingProfile @relation(fields: [profileId], references: [profileId], onDelete: Cascade, onUpdate: Cascade)
-  coursework Coursework     @relation(fields: [courseworkId], references: [courseworkId], onDelete: Restrict, onUpdate: Cascade)
+  profile    MatchingProfile @relation(fields: [profileId], references: [profileId], onDelete: Cascade, onUpdate: Cascade)
+  coursework Coursework      @relation(fields: [courseworkId], references: [courseworkId], onDelete: Restrict, onUpdate: Cascade)
 
   @@id([profileId, courseworkId])
   @@unique([profileId, position])

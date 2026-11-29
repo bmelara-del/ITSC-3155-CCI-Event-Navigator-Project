@@ -4,11 +4,19 @@ This guide explains how to run the project with **your own local PostgreSQL data
 
 ## How it works
 
+<<<<<<< HEAD
 - **GitHub** stores our React/Express code, Prisma schema, migrations, and seed script.
 - **Your computer** runs its own PostgreSQL database and keeps its own private `.env` file.
 - **Our shared cloud development database** is used for approved integration tests, not everyday experiments.
 
 **Important:** Cloning GitHub does not copy someone else's database records. Migrations create or update the tables; the seed script adds illustrative sample data.
+=======
+- **GitHub** stores our React/Express code, Prisma schema, migrations, and curated employer dataset.
+- **Your computer** runs its own PostgreSQL database and keeps its own private `.env` file.
+- **Our shared cloud development database** is used for approved integration tests, not everyday experiments.
+
+**Important:** Cloning GitHub does not copy someone else's database records. Migrations create/update the tables; the seed script imports the curated employer catalog.
+>>>>>>> c97512a75b1bf1ae91171a132b82c3dd9dec9e21
 
 ## 1. Install these tools (one time)
 
@@ -79,7 +87,7 @@ Replace `YOUR_PASSWORD` and, if necessary, `postgres` with **your own** credenti
 
 **Never commit or share your `.env` file.** The `.env.example` file is safe to commit because it contains placeholders only.
 
-## 6. Set up the database tables and sample data
+## 6. Set up the database tables and employer catalog
 
 Run these commands from `backend/`:
 
@@ -90,8 +98,15 @@ npm run db:seed
 ```
 
 - `db:generate` prepares Prisma Client.
+<<<<<<< HEAD
 - `db:migrate:deploy` applies the team's existing migrations to **your local database**.
 - `db:seed` adds the sample records defined in `backend/prisma/seed.ts`.
+=======
+- `migrate deploy` applies the team's existing migrations to **your local database**.
+- `db:seed` imports the five-company, six-role career-discovery dataset from the repository-root `companies.json`.
+- Re-running the seed updates those stable-slug records and their role matching associations. It deactivates the original development placeholders without deleting companies, roles, shared catalogs, or student matching profiles.
+- Dataset roles are preliminary/provisional research, not verified employer requirements or live job availability. `isActive` means catalog-active only.
+>>>>>>> c97512a75b1bf1ae91171a132b82c3dd9dec9e21
 
 If a command fails, **stop and share the error with the team**. Don't delete the database or reset migrations to make it work.
 

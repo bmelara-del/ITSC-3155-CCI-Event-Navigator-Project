@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { fetchCompanyBySlug } from '../api/companies.js'
 import matchCallout from '../assets/figma/company-match-callout.svg'
-import skillChip from '../assets/figma/company-skill-chip.svg'
 import './CompanyDetails.css'
 
 function getRoleTitles(company) {
@@ -104,7 +103,6 @@ function CompanyDetails() {
           <ul className="company-details__skill-list">
             {skillNames.map((skill) => (
               <li className="company-details__skill" key={skill}>
-                <img src={skillChip} alt="" />
                 <span>{skill}</span>
               </li>
             ))}

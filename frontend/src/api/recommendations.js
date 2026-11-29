@@ -11,13 +11,24 @@ function isStringList(value) {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
+function isNullableString(value) {
+  return value === null || typeof value === 'string'
+}
+
+function isNullableDate(value) {
+  return (
+    value === null ||
+    (typeof value === 'string' && !Number.isNaN(Date.parse(value)))
+  )
+}
+
 function isScoreFactor(value) {
   return (
     value !== null &&
     typeof value === 'object' &&
     FACTOR_NAMES.has(value.name) &&
     Number.isFinite(value.weight) &&
-    Number.isFinite(value.earned) &&
+    (value.earned === null || Number.isFinite(value.earned)) &&
     typeof value.detail === 'string'
   )
 }
@@ -32,15 +43,33 @@ function isRecommendation(value) {
     typeof value.companyId === 'string' &&
     typeof value.companyName === 'string' &&
     typeof value.companySlug === 'string' &&
-    Number.isFinite(value.score) &&
-    value.score >= 0 &&
-    value.score <= 100 &&
+    (value.score === null ||
+      (Number.isFinite(value.score) &&
+        value.score >= 0 &&
+        value.score <= 100)) &&
+    Number.isFinite(value.coveragePercent) &&
+    value.coveragePercent >= 0 &&
+    value.coveragePercent <= 100 &&
     Array.isArray(value.factors) &&
     value.factors.every(isScoreFactor) &&
     isStringList(value.matchedSkills) &&
     isStringList(value.missingSkills) &&
     isStringList(value.missingCoursework) &&
-    typeof value.note === 'string'
+    typeof value.note === 'string' &&
+    isNullableString(value.companyCareersUrl) &&
+    isNullableString(value.companySourceUrl) &&
+    isNullableString(value.companySourceType) &&
+    typeof value.companyVerificationStatus === 'string' &&
+    isNullableDate(value.companyLastVerifiedAt) &&
+    isNullableString(value.sourceUrl) &&
+    isNullableString(value.sourceType) &&
+    isNullableString(value.sourcePage) &&
+    isNullableString(value.externalJobId) &&
+    typeof value.verificationStatus === 'string' &&
+    isNullableDate(value.lastVerifiedAt) &&
+    typeof value.postingStatus === 'string' &&
+    typeof value.matchingMode === 'string' &&
+    isNullableString(value.matchingDataNote)
   )
 }
 

@@ -39,8 +39,9 @@ Response adds `profileId`, `createdAt`, `updatedAt`. Profile storage uses normal
 - `src/repositories/`: Prisma queries
 - `prisma/schema.prisma`: database models and relations
 - `prisma/migrations/`: initial and saved-matching-profile migrations
-- `prisma/seed.ts`: illustrative seed data
+- `../companies.json`: curated preliminary employer dataset (five companies, six roles)
+- `prisma/seed.ts`: validated, transactional, repeatable dataset import; old placeholder rows are deactivated, not deleted
 - `scripts/test-db.ts`: company query connectivity check
 
 ## Limitations
-No `/api/matches` scoring endpoint. Company details route takes UUID, not slug. Frontend Match Details translates slug using list lookup. Frontend Explore Companies/Company Details still use local fixtures. No deployed or shared-cloud environment verified in this review.
+There is no generic `/api/matches` endpoint; `/api/recommendations` returns career relevance estimates. The supplied matching associations are provisional and not employer-confirmed requirements. Catalog-active roles do not indicate that applications are open. Company details route takes UUID, not slug. Frontend Match Details translates slug using list lookup. Frontend Explore Companies/Company Details still use local fixtures. No deployed or shared-cloud environment verified in this review.
