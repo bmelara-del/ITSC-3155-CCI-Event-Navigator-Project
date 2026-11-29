@@ -23,12 +23,25 @@ const detailsRecord = {
     {
       roleId: 'r1',
       title: 'Software Development',
-      skills: [{ name: 'Python' }, { name: 'SQL' }],
+      skills: [
+        { name: 'Python' },
+        { name: 'SQL' },
+        { name: 'Software Development' },
+        { name: 'Application Security' },
+      ],
     },
     {
       roleId: 'r2',
       title: 'Data Analysis',
-      skills: [{ name: 'SQL' }, { name: 'Cloud' }],
+      skills: [
+        { name: 'SQL' },
+        { name: 'Cloud' },
+        { name: 'Software Development Life Cycle' },
+        { name: 'Configuration Management' },
+        {
+          name: 'ExtremelyLongSkillIdentifierWithoutSpacesThatNeedsToWrap',
+        },
+      ],
     },
   ],
 }
@@ -77,6 +90,20 @@ describe('CompanyDetails', () => {
     expect(screen.getByRole('heading', { name: 'Relevant Skills' })).toBeInTheDocument()
     expect(screen.getByText('Python')).toBeInTheDocument()
     expect(screen.getByText('Cloud')).toBeInTheDocument()
+    expect(screen.getByText('Software Development')).toBeInTheDocument()
+    expect(screen.getByText('Application Security')).toBeInTheDocument()
+    expect(
+      screen.getByText('Software Development Life Cycle'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Configuration Management'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'ExtremelyLongSkillIdentifierWithoutSpacesThatNeedsToWrap',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(8)
     expect(screen.getAllByText('SQL')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Check my match' })).toHaveAttribute(
       'href',
