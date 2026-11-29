@@ -1,7 +1,17 @@
 import 'dotenv/config'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { Pool } from 'pg'
-import { PrismaClient } from '../src/generated/prisma/client.ts'
+import type { Prisma, PrismaClient } from '../src/generated/prisma/client.ts'
+import { PrismaClient as PrismaClientConstructor } from '../src/generated/prisma/client.ts'
+import {
+  parseEmployerDataset,
+  type EmployerCompany,
+  type EmployerDataset,
+  type EmployerJob,
+} from './seedData.ts'
 
 const careerInterests = [
   { code: 'software-engineering', label: 'Software Engineering' },
@@ -11,9 +21,21 @@ const careerInterests = [
 ]
 
 const experienceLevels = [
-  { code: 'beginner-no-internship', label: 'Beginner / No internship', sortOrder: 1 },
-  { code: 'project-or-work-experience', label: 'Some project or work experience', sortOrder: 2 },
-  { code: 'previous-internship', label: 'Previous internship experience', sortOrder: 3 },
+  {
+    code: 'beginner-no-internship',
+    label: 'Beginner / No internship',
+    sortOrder: 1,
+  },
+  {
+    code: 'project-or-work-experience',
+    label: 'Some project or work experience',
+    sortOrder: 2,
+  },
+  {
+    code: 'previous-internship',
+    label: 'Previous internship experience',
+    sortOrder: 3,
+  },
 ]
 
 const courseworkNames = [
@@ -28,281 +50,337 @@ const courseworkNames = [
   'Cloud Computing',
 ]
 
-const sampleCompanies = [
-  {
-    slug: 'northwind-analytics',
-    name: 'Northwind Analytics',
-    industry: 'Data & Analytics',
-    description:
-      'A sample data and analytics employer helping organizations turn information into clear decisions. This is placeholder content for the prototype.',
-    roles: [
-      {
-        slug: 'data-analyst-intern',
-        title: 'Data Analyst Intern',
-        skills: ['SQL', 'Python', 'Data Visualization'],
-        coursework: ['Database Design', 'Machine Learning'],
-        careerInterests: ['Data Science'],
-      },
-    ],
-  },
-  {
-    slug: 'company-a',
-    name: 'Company A',
-    industry: 'Technology',
-    description:
-      'A sample technology employer developing software products and services. This description is placeholder content for the prototype.',
-    roles: [
-      {
-        slug: 'software-engineering',
-        title: 'Software Engineering',
-        skills: ['Java', 'SQL', 'Git'],
-        coursework: ['Introduction to Programming', 'Data Structures', 'Software Engineering'],
-        careerInterests: ['Software Engineering'],
-      },
-    ],
-  },
-  {
-    slug: 'company-b',
-    name: 'Company B',
-    industry: 'Financial Services',
-    description:
-      'A sample financial services employer offering opportunities in software development and financial technology.',
-    roles: [
-      {
-        slug: 'software-development',
-        title: 'Software Development',
-        skills: ['Python', 'SQL', 'Cloud'],
-        coursework: ['Introduction to Programming', 'Database Design'],
-        careerInterests: ['Software Engineering', 'Data Science'],
-      },
-    ],
-  },
-  {
-    slug: 'company-c',
-    name: 'Company C',
-    industry: 'Cybersecurity',
-    description:
-      'A sample cybersecurity employer focused on protecting systems, networks, and data.',
-    roles: [
-      {
-        slug: 'security-analyst',
-        title: 'Security Analyst',
-        skills: ['Linux', 'Networking'],
-        coursework: ['Computer Networks', 'Operating Systems', 'Cybersecurity Fundamentals'],
-        careerInterests: ['Cybersecurity'],
-      },
-    ],
-  },
-  {
-    slug: 'company-d',
-    name: 'Company D',
-    industry: 'Technology Consulting',
-    description:
-      'A sample technology consulting employer helping organizations solve business challenges with technology.',
-    roles: [
-      {
-        slug: 'it-consulting',
-        title: 'IT Consulting',
-        skills: ['Javascript', 'React'],
-        coursework: ['Introduction to Programming', 'Computer Networks'],
-        careerInterests: ['IT & Other'],
-      },
-    ],
-  },
-  {
-    slug: 'company-e',
-    name: 'Company E',
-    industry: 'Technology',
-    description:
-      'A sample technology employer developing software products and services for a range of users.',
-    roles: [
-      {
-        slug: 'software-engineering',
-        title: 'Software Engineering',
-        skills: ['Java', 'SQL', 'Git'],
-        coursework: ['Introduction to Programming', 'Data Structures', 'Software Engineering'],
-        careerInterests: ['Software Engineering'],
-      },
-    ],
-  },
-  {
-    slug: 'company-f',
-    name: 'Company F',
-    industry: 'Financial Services',
-    description:
-      'A sample financial services employer offering opportunities in software development and financial technology.',
-    roles: [
-      {
-        slug: 'software-development',
-        title: 'Software Development',
-        skills: ['Python', 'SQL', 'Cloud'],
-        coursework: ['Introduction to Programming', 'Database Design'],
-        careerInterests: ['Software Engineering', 'Data Science'],
-      },
-    ],
-  },
-  {
-    slug: 'company-g',
-    name: 'Company G',
-    industry: 'Healthcare Technology',
-    description:
-      'A sample healthcare technology employer using data to support better services and decisions.',
-    roles: [
-      {
-        slug: 'data-analyst',
-        title: 'Data Analyst',
-        skills: ['Python', 'Excel', 'SQL'],
-        coursework: ['Database Design', 'Machine Learning'],
-        careerInterests: ['Data Science'],
-      },
-    ],
-  },
-  {
-    slug: 'company-h',
-    name: 'Company H',
-    industry: 'Retail',
-    description:
-      'A sample retail employer focused on improving customer experiences through thoughtful design.',
-    roles: [
-      {
-        slug: 'ux-designer',
-        title: 'UX Designer',
-        skills: ['Figma', 'Research', 'Prototyping'],
-        coursework: [],
-        careerInterests: ['IT & Other'],
-      },
-    ],
-  },
-  {
-    slug: 'company-i',
-    name: 'Company I',
-    industry: 'Energy',
-    description:
-      'A sample energy employer building cloud infrastructure for reliable, efficient services.',
-    roles: [
-      {
-        slug: 'cloud-engineer',
-        title: 'Cloud Engineer',
-        skills: ['AWS', 'Linux', 'Terraform'],
-        coursework: ['Operating Systems', 'Cloud Computing'],
-        careerInterests: ['IT & Other'],
-      },
-    ],
-  },
+const DEVELOPMENT_PLACEHOLDER_SLUGS = [
+  'northwind-analytics',
+  'company-a',
+  'company-b',
+  'company-c',
+  'company-d',
+  'company-e',
+  'company-f',
+  'company-g',
+  'company-h',
+  'company-i',
 ]
 
 function normalizedName(name: string): string {
   return name.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
-async function seed() {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL })
-  const adapter = new PrismaPg(pool)
-  const prisma = new PrismaClient({ adapter })
+function validateCatalogReferences(dataset: EmployerDataset): void {
+  const careerInterestLabels = new Set(
+    careerInterests.map(({ label }) => label),
+  )
+  const experienceLevelCodes = new Set(
+    experienceLevels.map(({ code }) => code),
+  )
+  const placeholderSlugs = new Set(DEVELOPMENT_PLACEHOLDER_SLUGS)
 
-  try {
-    const careerInterestByLabel = new Map<string, string>()
+  for (const company of dataset.companies) {
+    if (placeholderSlugs.has(company.slug)) {
+      throw new Error(
+        `Employer dataset cannot reuse development placeholder slug: ${company.slug}`,
+      )
+    }
+
+    for (const job of company.jobs) {
+      for (const interest of job.careerInterests) {
+        if (!careerInterestLabels.has(interest)) {
+          throw new Error(
+            `Unknown career interest label in ${company.slug}/${job.slug}: ${interest}`,
+          )
+        }
+      }
+
+      if (
+        job.minimumExperienceLevelCode !== null &&
+        !experienceLevelCodes.has(job.minimumExperienceLevelCode)
+      ) {
+        throw new Error(
+          `Unknown experience level code in ${company.slug}/${job.slug}: ${job.minimumExperienceLevelCode}`,
+        )
+      }
+    }
+  }
+}
+
+function toDate(value: string | null): Date | null {
+  return value === null ? null : new Date(value)
+}
+
+async function reconcileRoleRelations(
+  transaction: Prisma.TransactionClient,
+  roleId: string,
+  job: EmployerJob,
+  skillIdByName: Map<string, string>,
+  courseworkIdByName: Map<string, string>,
+  careerInterestIdByLabel: Map<string, string>,
+): Promise<void> {
+  const skillIds = job.skills.map((name) => {
+    const skillId = skillIdByName.get(normalizedName(name))
+    if (!skillId) {
+      throw new Error(`Seed skill was not created: ${name}`)
+    }
+    return skillId
+  })
+
+  const courseworkIds = job.coursework.map((name) => {
+    const courseworkId = courseworkIdByName.get(normalizedName(name))
+    if (!courseworkId) {
+      throw new Error(`Seed coursework was not created: ${name}`)
+    }
+    return courseworkId
+  })
+
+  const careerInterestIds = job.careerInterests.map((label) => {
+    const careerInterestId = careerInterestIdByLabel.get(label)
+    if (!careerInterestId) {
+      throw new Error(`Seed career interest was not created: ${label}`)
+    }
+    return careerInterestId
+  })
+
+  await transaction.roleSkill.deleteMany({ where: { roleId } })
+  await transaction.roleCoursework.deleteMany({ where: { roleId } })
+  await transaction.roleCareerInterest.deleteMany({ where: { roleId } })
+
+  if (skillIds.length > 0) {
+    await transaction.roleSkill.createMany({
+      data: skillIds.map((skillId) => ({ roleId, skillId })),
+    })
+  }
+  if (courseworkIds.length > 0) {
+    await transaction.roleCoursework.createMany({
+      data: courseworkIds.map((courseworkId) => ({ roleId, courseworkId })),
+    })
+  }
+  if (careerInterestIds.length > 0) {
+    await transaction.roleCareerInterest.createMany({
+      data: careerInterestIds.map((careerInterestId) => ({
+        roleId,
+        careerInterestId,
+      })),
+    })
+  }
+}
+
+export async function seedDataset(
+  prisma: PrismaClient,
+  dataset: EmployerDataset,
+): Promise<void> {
+  validateCatalogReferences(dataset)
+
+  await prisma.$transaction(async (transaction) => {
+    const careerInterestIdByLabel = new Map<string, string>()
     for (const interest of careerInterests) {
-      const saved = await prisma.careerInterest.upsert({
+      const saved = await transaction.careerInterest.upsert({
         where: { code: interest.code },
         update: {},
         create: interest,
       })
-      careerInterestByLabel.set(saved.label, saved.careerInterestId)
+      careerInterestIdByLabel.set(saved.label, saved.careerInterestId)
     }
 
+    const experienceLevelIdByCode = new Map<string, string>()
     for (const level of experienceLevels) {
-      await prisma.experienceLevel.upsert({
+      const saved = await transaction.experienceLevel.upsert({
         where: { code: level.code },
         update: {},
         create: level,
       })
+      experienceLevelIdByCode.set(saved.code, saved.experienceLevelId)
     }
 
-    const skillNames = new Set(sampleCompanies.flatMap((company) => company.roles.flatMap((role) => role.skills)))
-    const skillIdByName = new Map<string, string>()
-    for (const name of skillNames) {
-      const saved = await prisma.skill.upsert({
-        where: { normalizedName: normalizedName(name) },
-        update: {},
-        create: { name, normalizedName: normalizedName(name) },
-      })
-      skillIdByName.set(name, saved.skillId)
-    }
-
-    const courseworkIdByName = new Map<string, string>()
-    for (const name of courseworkNames) {
-      const saved = await prisma.coursework.upsert({
-        where: { normalizedName: normalizedName(name) },
-        update: {},
-        create: { name, normalizedName: normalizedName(name) },
-      })
-      courseworkIdByName.set(name, saved.courseworkId)
-    }
-
-    for (const sample of sampleCompanies) {
-      const company = await prisma.company.upsert({
-        where: { slug: sample.slug },
-        update: {},
-        create: {
-          slug: sample.slug,
-          name: sample.name,
-          industry: sample.industry,
-          description: sample.description,
-        },
-      })
-
-      for (const sampleRole of sample.roles) {
-        const role = await prisma.role.upsert({
-          where: { companyId_slug: { companyId: company.companyId, slug: sampleRole.slug } },
-          update: {},
-          create: {
-            companyId: company.companyId,
-            slug: sampleRole.slug,
-            title: sampleRole.title,
-          },
-        })
-
-        for (const skillName of sampleRole.skills) {
-          const skillId = skillIdByName.get(skillName)
-          if (!skillId) throw new Error(`Seed skill was not created: ${skillName}`)
-          await prisma.roleSkill.upsert({
-            where: { roleId_skillId: { roleId: role.roleId, skillId } },
-            update: {},
-            create: { roleId: role.roleId, skillId },
-          })
-        }
-
-        for (const courseworkName of sampleRole.coursework) {
-          const courseworkId = courseworkIdByName.get(courseworkName)
-          if (!courseworkId) throw new Error(`Seed coursework was not created: ${courseworkName}`)
-          await prisma.roleCoursework.upsert({
-            where: { roleId_courseworkId: { roleId: role.roleId, courseworkId } },
-            update: {},
-            create: { roleId: role.roleId, courseworkId },
-          })
-        }
-
-        for (const interestLabel of sampleRole.careerInterests) {
-          const careerInterestId = careerInterestByLabel.get(interestLabel)
-          if (!careerInterestId) throw new Error(`Seed career interest was not created: ${interestLabel}`)
-          await prisma.roleCareerInterest.upsert({
-            where: { roleId_careerInterestId: { roleId: role.roleId, careerInterestId } },
-            update: {},
-            create: { roleId: role.roleId, careerInterestId },
-          })
+    const skillNames = new Map<string, string>()
+    for (const company of dataset.companies) {
+      for (const job of company.jobs) {
+        for (const name of job.skills) {
+          skillNames.set(normalizedName(name), name)
         }
       }
     }
 
-    console.info('Seeded illustrative companies, roles, and matching catalogs.')
+    const skillIdByName = new Map<string, string>()
+    for (const [normalized, name] of skillNames) {
+      const saved = await transaction.skill.upsert({
+        where: { normalizedName: normalized },
+        update: {},
+        create: { name, normalizedName: normalized },
+      })
+      skillIdByName.set(normalized, saved.skillId)
+    }
+
+    const datasetCoursework = new Map<string, string>()
+    for (const company of dataset.companies) {
+      for (const job of company.jobs) {
+        for (const name of job.coursework) {
+          datasetCoursework.set(normalizedName(name), name)
+        }
+      }
+    }
+    for (const name of courseworkNames) {
+      datasetCoursework.set(normalizedName(name), name)
+    }
+
+    const courseworkIdByName = new Map<string, string>()
+    for (const [normalized, name] of datasetCoursework) {
+      const saved = await transaction.coursework.upsert({
+        where: { normalizedName: normalized },
+        update: {},
+        create: { name, normalizedName: normalized },
+      })
+      courseworkIdByName.set(normalized, saved.courseworkId)
+    }
+
+    for (const companyData of dataset.companies) {
+      const company = await upsertCompany(transaction, companyData)
+
+      for (const job of companyData.jobs) {
+        const minimumExperienceLevelId =
+          job.minimumExperienceLevelCode === null
+            ? null
+            : experienceLevelIdByCode.get(job.minimumExperienceLevelCode)
+
+        if (
+          job.minimumExperienceLevelCode !== null &&
+          !minimumExperienceLevelId
+        ) {
+          throw new Error(
+            `Seed experience level was not created: ${job.minimumExperienceLevelCode}`,
+          )
+        }
+
+        const role = await transaction.role.upsert({
+          where: {
+            companyId_slug: { companyId: company.companyId, slug: job.slug },
+          },
+          update: roleUpdateData(job, minimumExperienceLevelId ?? null),
+          create: {
+            companyId: company.companyId,
+            slug: job.slug,
+            ...roleUpdateData(job, minimumExperienceLevelId ?? null),
+          },
+        })
+
+        await reconcileRoleRelations(
+          transaction,
+          role.roleId,
+          job,
+          skillIdByName,
+          courseworkIdByName,
+          careerInterestIdByLabel,
+        )
+      }
+    }
+
+    const placeholders = await transaction.company.findMany({
+      where: { slug: { in: DEVELOPMENT_PLACEHOLDER_SLUGS } },
+      select: { companyId: true },
+    })
+    const placeholderCompanyIds = placeholders.map(
+      ({ companyId }) => companyId,
+    )
+
+    if (placeholderCompanyIds.length > 0) {
+      await transaction.role.updateMany({
+        where: { companyId: { in: placeholderCompanyIds } },
+        data: { isActive: false },
+      })
+      await transaction.company.updateMany({
+        where: { companyId: { in: placeholderCompanyIds } },
+        data: { isActive: false },
+      })
+    }
+  })
+}
+
+function companyUpdateData(company: EmployerCompany) {
+  return {
+    name: company.name,
+    industry: company.industry,
+    description: company.description,
+    website: company.website,
+    careersUrl: company.careersUrl,
+    sourceUrl: company.sourceUrl,
+    sourceType: company.sourceType,
+    verificationStatus: company.verificationStatus,
+    lastVerifiedAt: toDate(company.lastVerifiedAt),
+    isActive: company.isActive,
+  }
+}
+
+function roleUpdateData(
+  job: EmployerJob,
+  minimumExperienceLevelId: string | null,
+) {
+  return {
+    title: job.title,
+    description: job.description,
+    location: job.location,
+    employmentType: job.employmentTypeCode,
+    workArrangement: job.workArrangementCode,
+    term: job.term,
+    sourceUrl: job.sourceUrl,
+    sourceType: job.sourceType,
+    sourcePage: job.sourcePage,
+    externalJobId: job.externalJobId,
+    verificationStatus: job.verificationStatus,
+    lastVerifiedAt: toDate(job.lastVerifiedAt),
+    postingStatus: job.postingStatus,
+    matchingMode: job.matchingMode,
+    matchingDataNote: job.matchingDataNote,
+    minimumExperienceLevelId,
+    isActive: job.isActive,
+  }
+}
+
+async function upsertCompany(
+  transaction: Prisma.TransactionClient,
+  company: EmployerCompany,
+) {
+  return transaction.company.upsert({
+    where: { slug: company.slug },
+    update: companyUpdateData(company),
+    create: {
+      slug: company.slug,
+      ...companyUpdateData(company),
+    },
+  })
+}
+
+async function loadDataset(): Promise<EmployerDataset> {
+  const datasetUrl = new URL('../../companies.json', import.meta.url)
+  const contents = await readFile(datasetUrl, 'utf8')
+  const parsed: unknown = JSON.parse(contents)
+  const dataset = parseEmployerDataset(parsed)
+  validateCatalogReferences(dataset)
+  return dataset
+}
+
+async function seed(): Promise<void> {
+  const dataset = await loadDataset()
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+  const adapter = new PrismaPg(pool)
+  const prisma = new PrismaClientConstructor({ adapter })
+
+  try {
+    await seedDataset(prisma, dataset)
+    console.info(
+      `Seeded ${dataset.companies.length} employers and ${dataset.companies.reduce((count, company) => count + company.jobs.length, 0)} curated roles.`,
+    )
   } finally {
     await prisma.$disconnect()
     await pool.end()
   }
 }
 
-seed().catch((error: unknown) => {
-  console.error('Development seed failed.', error)
-  process.exitCode = 1
-})
+const invokedPath = process.argv[1]
+if (
+  invokedPath &&
+  resolve(invokedPath) === fileURLToPath(import.meta.url)
+) {
+  seed().catch((error: unknown) => {
+    console.error('Development seed failed.', error)
+    process.exitCode = 1
+  })
+}

@@ -13,10 +13,17 @@ function RecommendationCard({ recommendation, matchingProfile, isFeatured }) {
     companyName,
     companySlug,
     score,
+    coveragePercent,
     matchedSkills,
     missingSkills,
+    matchingMode,
+    verificationStatus,
+    postingStatus,
+    matchingDataNote,
   } = recommendation
   const hasScore = Number.isFinite(score)
+  const isProvisional =
+    matchingMode === 'provisional' || verificationStatus !== 'verified'
   const detailsRecommendation = {
     ...recommendation,
     id: roleId,
@@ -46,13 +53,26 @@ function RecommendationCard({ recommendation, matchingProfile, isFeatured }) {
       </header>
       {matchedSkills.length > 0 && (
         <p className="recommendation-card__detail">
-          Matched skills: {matchedSkills.join(' | ')}
+          Matched profile skills: {matchedSkills.join(' | ')}
         </p>
       )}
       <p className="recommendation-card__detail">
-        Skills to build:{' '}
+        Other curated match skills:{' '}
         {missingSkills.length > 0 ? missingSkills.join(' | ') : 'None'}
       </p>
+      {isProvisional && (
+        <p className="recommendation-card__detail">
+          Provisional career match — matching associations are not
+          employer-verified.
+        </p>
+      )}
+      <p className="recommendation-card__detail">
+        Matching data coverage: {coveragePercent}%. Posting status:{' '}
+        {postingStatus}; catalog activity does not mean applications are open.
+      </p>
+      {matchingDataNote && (
+        <p className="recommendation-card__detail">{matchingDataNote}</p>
+      )}
       <Link
         className="recommendation-card__action"
         to={
