@@ -11,6 +11,10 @@ function isStringList(value) {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
+function isOptionalStringList(value) {
+  return value === undefined || isStringList(value)
+}
+
 function isNullableString(value) {
   return value === null || typeof value === 'string'
 }
@@ -54,6 +58,7 @@ function isRecommendation(value) {
     value.factors.every(isScoreFactor) &&
     isStringList(value.matchedSkills) &&
     isStringList(value.missingSkills) &&
+    isOptionalStringList(value.matchedCoursework) &&
     isStringList(value.missingCoursework) &&
     typeof value.note === 'string' &&
     isNullableString(value.companyCareersUrl) &&
@@ -96,4 +101,30 @@ export async function fetchRecommendations({ signal } = {}) {
   }
 
   return result.recommendations
+}
+
+export async function fetchRecommendationById(
+  { roleId, companySlug, signal } = {},
+) {
+  if (
+    typeof roleId !== 'string' ||
+    roleId.length === 0 ||
+    typeof companySlug !== 'string' ||
+    companySlug.length === 0
+  ) {
+    return null
+  }
+
+  const recommendations = await fetchRecommendations({ signal })
+  if (recommendations === null) {
+    return null
+  }
+
+  return (
+    recommendations.find(
+      (recommendation) =>
+        recommendation.roleId === roleId &&
+        recommendation.companySlug === companySlug,
+    ) ?? null
+  )
 }

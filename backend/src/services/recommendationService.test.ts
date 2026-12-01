@@ -212,6 +212,7 @@ test('ranks roles and preserves each role company association', async () => {
         factors,
         matchedSkills,
         missingSkills,
+        matchedCoursework,
         missingCoursework,
         note,
       }) => ({
@@ -222,6 +223,7 @@ test('ranks roles and preserves each role company association', async () => {
         factors,
         matchedSkills,
         missingSkills,
+        matchedCoursework,
         missingCoursework,
         note,
       }),
@@ -231,6 +233,7 @@ test('ranks roles and preserves each role company association', async () => {
 
   assert.deepEqual(result.recommendations[0].matchedSkills, ['typescript'])
   assert.deepEqual(result.recommendations[0].missingSkills, [])
+  assert.deepEqual(result.recommendations[0].matchedCoursework, ['data structures'])
   assert.deepEqual(result.recommendations[0].missingCoursework, [])
   assert.deepEqual(
     result.recommendations[0].factors.map(({ detail }) => detail),
@@ -244,6 +247,59 @@ test('ranks roles and preserves each role company association', async () => {
   assert.match(result.recommendations[0].note, /not a hiring probability/)
   assert.deepEqual(result.recommendations[1].missingSkills, ['python'])
   assert.deepEqual(result.recommendations[1].missingCoursework, ['statistics'])
+  assert.deepEqual(
+    result.recommendations.map(
+      ({
+        roleId,
+        sourceUrl,
+        sourceType,
+        sourcePage,
+        externalJobId,
+        verificationStatus,
+        lastVerifiedAt,
+        postingStatus,
+        matchingMode,
+        matchingDataNote,
+      }) => ({
+        roleId,
+        sourceUrl,
+        sourceType,
+        sourcePage,
+        externalJobId,
+        verificationStatus,
+        lastVerifiedAt,
+        postingStatus,
+        matchingMode,
+        matchingDataNote,
+      }),
+    ),
+    [
+      {
+        roleId: 'role-strong',
+        sourceUrl: null,
+        sourceType: null,
+        sourcePage: null,
+        externalJobId: null,
+        verificationStatus: 'unverified',
+        lastVerifiedAt: null,
+        postingStatus: 'unknown',
+        matchingMode: 'provisional',
+        matchingDataNote: null,
+      },
+      {
+        roleId: 'role-weak',
+        sourceUrl: null,
+        sourceType: null,
+        sourcePage: null,
+        externalJobId: null,
+        verificationStatus: 'unverified',
+        lastVerifiedAt: null,
+        postingStatus: 'unknown',
+        matchingMode: 'provisional',
+        matchingDataNote: null,
+      },
+    ],
+  )
 })
 
 test('returns an empty recommendation list when no roles are eligible', async () => {
