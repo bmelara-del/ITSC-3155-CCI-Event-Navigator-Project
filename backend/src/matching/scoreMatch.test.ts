@@ -67,6 +67,7 @@ test('weights add up to 100', () => {
 test('a student who fits everything gets 100', () => {
   const result = scoreMatch(strongSoftware, softwareRole)
   assert.equal(result.score, 100)
+  assert.deepEqual(result.matchedCoursework, ['data structures', 'databases'])
   assert.deepEqual(result.missingSkills, [])
   assert.deepEqual(result.missingCoursework, [])
 })
@@ -82,8 +83,35 @@ test('a beginner with one skill gets a partial score and sees what is missing', 
   const result = scoreMatch(beginnerSoftware, softwareRole)
   assert.deepEqual(result.matchedSkills, ['react'])
   assert.deepEqual(result.missingSkills, ['typescript', 'sql'])
+  assert.deepEqual(result.matchedCoursework, [])
   assert.deepEqual(result.missingCoursework, ['data structures', 'databases'])
-  // skills 40/3 = 13.3, interest 25, coursework 0, experience 15
+  assert.deepEqual(result.factors, [
+    {
+      name: 'skills',
+      weight: WEIGHTS.skills,
+      earned: 13.3,
+      detail: '1 of 3 skills matched.',
+    },
+    {
+      name: 'careerInterest',
+      weight: WEIGHTS.careerInterest,
+      earned: WEIGHTS.careerInterest,
+      detail: 'Role fits the chosen career interest.',
+    },
+    {
+      name: 'coursework',
+      weight: WEIGHTS.coursework,
+      earned: 0,
+      detail: '0 of 2 courses matched.',
+    },
+    {
+      name: 'experience',
+      weight: WEIGHTS.experience,
+      earned: WEIGHTS.experience,
+      detail: 'Meets the minimum experience level.',
+    },
+  ])
+  // 13.3 + 25 + 0 + 15 earned points out of 100.
   assert.equal(result.score, 53)
 })
 
@@ -134,8 +162,18 @@ test('empty skill and coursework lists are unknown rather than full credit', () 
   const coursework = result.factors.find((f) => f.name === 'coursework')
   assert.equal(skills?.earned, null)
   assert.equal(coursework?.earned, null)
-  assert.equal(skills?.detail, 'No curated skill data is available; excluded from the score.')
-  assert.equal(coursework?.detail, 'No curated coursework data is available; excluded from the score.')
+  assert.equal(
+    skills?.detail,
+    'No curated skill data is available; excluded from the score.',
+  )
+  assert.equal(
+    coursework?.detail,
+    'No curated coursework data is available; excluded from the score.',
+  )
+  assert.deepEqual(result.matchedSkills, [])
+  assert.deepEqual(result.missingSkills, [])
+  assert.deepEqual(result.matchedCoursework, [])
+  assert.deepEqual(result.missingCoursework, [])
   assert.equal(result.coveragePercent, 40)
   assert.equal(result.score, 38)
 })

@@ -36,6 +36,7 @@ const recommendation = {
   ],
   matchedSkills: ['typescript'],
   missingSkills: ['sql'],
+  matchedCoursework: ['data structures'],
   missingCoursework: ['databases'],
   note: 'Relevance estimate, not a hiring probability.',
   companyCareersUrl: null,

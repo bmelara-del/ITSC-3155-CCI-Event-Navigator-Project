@@ -552,8 +552,12 @@ describe('Recommendations', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('94%')).toBeInTheDocument()
     expect(screen.getByText(/Provisional career match/)).toBeInTheDocument()
-    expect(screen.getByText(/Skills selected: Python, SQL, Git/))
-      .toBeInTheDocument()
+    expect(screen.getByText('Python')).toBeInTheDocument()
+    expect(screen.getByText('Git')).toBeInTheDocument()
+    expect(screen.getByText('Kubernetes')).toBeInTheDocument()
+    expect(
+      screen.getAllByText('Role fits the fictional profile interest.'),
+    ).toHaveLength(2)
   })
 
   it('uses the saved questionnaire responses after completing the questionnaire', async () => {
