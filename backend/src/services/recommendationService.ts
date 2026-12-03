@@ -22,6 +22,7 @@ export interface RecommendedRole {
   factors: MatchResult['factors']
   matchedSkills: string[]
   missingSkills: string[]
+  matchedCoursework: string[]
   missingCoursework: string[]
   note: string
   sourceUrl: string | null
@@ -89,6 +90,7 @@ export function createRecommendationService(
           factors: match.factors,
           matchedSkills: match.matchedSkills,
           missingSkills: match.missingSkills,
+          matchedCoursework: match.matchedCoursework,
           missingCoursework: match.missingCoursework,
           note: match.note,
           sourceUrl: role.sourceUrl,

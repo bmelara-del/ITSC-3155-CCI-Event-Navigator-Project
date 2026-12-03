@@ -51,6 +51,7 @@ export interface MatchResult {
   factors: ScoreFactor[]
   matchedSkills: string[]
   missingSkills: string[]
+  matchedCoursework: string[]
   missingCoursework: string[]
   note: string
 }
@@ -208,6 +209,7 @@ export function scoreMatch(
     factors,
     matchedSkills: skills.matched,
     missingSkills: skills.missing,
+    matchedCoursework: coursework.matched,
     missingCoursework: coursework.missing,
     note: SCORE_NOTE,
   }

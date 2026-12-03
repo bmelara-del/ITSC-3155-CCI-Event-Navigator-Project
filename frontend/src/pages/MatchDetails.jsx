@@ -2,20 +2,43 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import scoreRing from '../assets/figma/match-score-ring.svg'
 import scoreRingInner from '../assets/figma/match-score-ring-inner.svg'
-import comparisonRowDivider from '../assets/figma/match-comparison-row-divider.svg'
-import comparisonColumnDivider from '../assets/figma/match-comparison-column-divider.svg'
 import prepCheck from '../assets/figma/match-prep-check.svg'
 import questionNumber from '../assets/figma/match-question-number.svg'
 import { fetchCompanyBySlug } from '../api/companies.js'
 import { fetchMatchingProfile } from '../api/matchingProfiles.js'
-import { fetchRecommendations } from '../api/recommendations.js'
+import {
+  fetchRecommendationById,
+  fetchRecommendations,
+} from '../api/recommendations.js'
+import { generatePreparationTasks } from '../utils/preparationTasks.js'
 import './MatchDetails.css'
 
-const INITIAL_COMPLETED_TASKS = [true, true, false, false]
+const LEGACY_PREPARATION_TASKS = [
+  {
+    id: 'summary',
+    title: 'Review your match summary',
+    description: 'Review the match details and note what interests you.',
+  },
+  {
+    id: 'resume',
+    title: 'Tailor your resume for this role',
+    description: 'Highlight relevant skills and projects for this role.',
+  },
+  {
+    id: 'questions',
+    title: 'Practice your top interview questions',
+    description: 'Prepare examples for the questions listed below.',
+  },
+  {
+    id: 'research',
+    title: 'Research the company',
+    description: 'Review the company and note one thing that interests you.',
+  },
+]
 
 const FACTOR_LABELS = {
-  skills: 'Skills alignment',
-  careerInterest: 'Career interest',
+  skills: 'Technical Skills',
+  careerInterest: 'Career Interest',
   coursework: 'Coursework',
   experience: 'Experience',
 }
@@ -27,47 +50,93 @@ const DEFAULT_QUESTIONS = [
   'What do you hope to learn in this role?',
 ]
 
-function getSavedCompletedTasks(storageKey, legacyStorageKey) {
-  try {
-    const savedTasks =
-      localStorage.getItem(storageKey) ??
-      (legacyStorageKey ? localStorage.getItem(legacyStorageKey) : null)
-    return parseCompletedTasks(savedTasks) ?? INITIAL_COMPLETED_TASKS
-  } catch {
-    // Continue using the default checklist if saved data is unavailable.
-  }
-
-  return INITIAL_COMPLETED_TASKS
+function getProfileId(profile) {
+  return typeof profile?.profileId === 'string' && profile.profileId.trim()
+    ? profile.profileId.trim()
+    : null
 }
 
-function parseCompletedTasks(savedTasks) {
-  if (!savedTasks) return null
+function getPreparationStorageKey(profileId, recommendationId) {
+  if (!profileId || !recommendationId) return null
+
+  return `match-prep-${encodeURIComponent(profileId)}-${encodeURIComponent(recommendationId)}`
+}
+
+function getSavedCompletedTasks(profileId, recommendationId, tasks) {
+  const result = {
+    completedTasks: Object.fromEntries(
+      tasks.map((task) => [task.id, false]),
+    ),
+    legacyTasks: [],
+    needsMigration: false,
+  }
+  const storageKey = getPreparationStorageKey(profileId, recommendationId)
+  if (!storageKey) return result
 
   try {
+    const savedTasks = localStorage.getItem(storageKey)
+    if (!savedTasks) return result
+
     const parsedTasks = JSON.parse(savedTasks)
-    return Array.isArray(parsedTasks) &&
-      parsedTasks.length === INITIAL_COMPLETED_TASKS.length &&
+    const legacyTaskIds = LEGACY_PREPARATION_TASKS.map(
+      (task) => `legacy:${task.id}:${recommendationId}`,
+    )
+
+    if (
+      Array.isArray(parsedTasks) &&
+      parsedTasks.length === LEGACY_PREPARATION_TASKS.length &&
       parsedTasks.every((task) => typeof task === 'boolean')
-      ? parsedTasks
-      : null
+    ) {
+      parsedTasks.forEach((isComplete, index) => {
+        result.completedTasks[legacyTaskIds[index]] = isComplete
+      })
+      result.legacyTasks = LEGACY_PREPARATION_TASKS.map((task, index) => ({
+        ...task,
+        id: legacyTaskIds[index],
+        hint: 'Saved preparation activity',
+      }))
+      result.needsMigration = true
+      return result
+    }
+
+    if (
+      parsedTasks !== null &&
+      typeof parsedTasks === 'object' &&
+      !Array.isArray(parsedTasks)
+    ) {
+      for (const task of tasks) {
+        result.completedTasks[task.id] = parsedTasks[task.id] === true
+      }
+      result.legacyTasks = LEGACY_PREPARATION_TASKS.flatMap((task, index) => {
+        const id = legacyTaskIds[index]
+        if (!(id in parsedTasks)) return []
+        result.completedTasks[id] = parsedTasks[id] === true
+        return [{ ...task, id, hint: 'Saved preparation activity' }]
+      })
+    }
   } catch {
-    return null
+    return result
   }
+
+  return result
 }
 
 function isRecommendation(value) {
   return (
     value !== null &&
     typeof value === 'object' &&
-    (typeof value.slug === 'string' ||
+    (typeof value.companySlug === 'string' ||
+      typeof value.slug === 'string' ||
       typeof value.id === 'string' ||
       typeof value.companyId === 'string') &&
-    typeof value.name === 'string'
+    (typeof value.companyName === 'string' ||
+      typeof value.name === 'string' ||
+      typeof value.title === 'string')
   )
 }
 
 function getCompanySlug(value) {
-  return value?.slug || value?.id || value?.companyId
+  return value?.companySlug || value?.slug || value?.id || value?.companyId
 }
 
 function getStringList(value) {
@@ -107,7 +176,7 @@ function getApiRecommendation(
     : null
 
   if (preferredRoleId && !roleById) {
-    throw new Error('The selected role was not found for this company.')
+    return null
   }
 
   const primaryRole =
@@ -166,6 +235,7 @@ function getApiRecommendation(
     factors: currentMatch?.factors ?? [],
     matchedSkills: currentMatch?.matchedSkills ?? [],
     missingSkills: currentMatch?.missingSkills ?? [],
+    matchedCoursework: currentMatch?.matchedCoursework ?? null,
     missingCoursework: currentMatch?.missingCoursework ?? [],
     note: currentMatch?.note ?? null,
   }
@@ -183,22 +253,36 @@ function formatWorkArrangement(value) {
 }
 
 function MetricBar({ factor }) {
+  const isUnknown = factor.earned === null
   const earnedPercent =
-    factor.earned === null || factor.weight === 0
+    isUnknown || factor.weight <= 0
       ? 0
-      : (factor.earned / factor.weight) * 100
+      : Math.min(100, Math.max(0, (factor.earned / factor.weight) * 100))
+  const pointsLabel = isUnknown
+    ? `Unknown / ${factor.weight} pts`
+    : `${factor.earned} / ${factor.weight} pts`
 
   return (
-    <div className="match-details__metric">
+    <div
+      className={`match-details__metric${isUnknown ? ' is-unknown' : ''}`}
+    >
       <div className="match-details__metric-heading">
         <h3>{FACTOR_LABELS[factor.name] ?? factor.name}</h3>
-        <span>
-          {factor.earned === null
-            ? 'Unknown'
-            : `${factor.earned} / ${factor.weight}`}
-        </span>
+        <span className="match-details__metric-points">{pointsLabel}</span>
       </div>
-      <div className="match-details__metric-track" aria-hidden="true">
+      <div
+        className="match-details__metric-track"
+        role="progressbar"
+        aria-label={`${FACTOR_LABELS[factor.name] ?? factor.name} points`}
+        aria-valuemin="0"
+        aria-valuemax={factor.weight}
+        {...(!isUnknown && { 'aria-valuenow': factor.earned })}
+        aria-valuetext={
+          isUnknown
+            ? `Unknown; ${factor.detail}`
+            : `${factor.earned} of ${factor.weight} points. ${factor.detail}`
+        }
+      >
         <span style={{ width: `${earnedPercent}%` }} />
       </div>
       <p>{factor.detail}</p>
@@ -206,31 +290,47 @@ function MetricBar({ factor }) {
   )
 }
 
-function MatchDetails({ recommendation: providedRecommendation } = {}) {
+function AssociationList({ title, items, emptyMessage, variant }) {
+  return (
+    <div className="match-details__association-group">
+      <h4>{title}</h4>
+      {items.length > 0 ? (
+        <ul className="match-details__association-list">
+          {items.map((item, index) => (
+            <li
+              className={`match-details__association-badge${variant ? ` is-${variant}` : ''}`}
+              key={`${item}-${index}`}
+            >
+              {item}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="match-details__association-empty">{emptyMessage}</p>
+      )}
+    </div>
+  )
+}
+
+function MatchDetails() {
   const { companySlug } = useParams()
   const { state } = useLocation()
   const [searchParams] = useSearchParams()
   const requestedRoleId = searchParams.get('roleId')
-  const routeRecommendation = isRecommendation(state?.recommendation)
+  const stateRecommendation = isRecommendation(state?.recommendation)
     ? state.recommendation
     : null
-  const providedMatch =
-    isRecommendation(providedRecommendation) &&
-    getCompanySlug(providedRecommendation) === companySlug
-      ? providedRecommendation
-      : null
-  const routeMatch =
-    routeRecommendation &&
-    getCompanySlug(routeRecommendation) === companySlug
-      ? routeRecommendation
-      : null
-  const selectedRecommendation = providedMatch || routeMatch
-  const preferredRoleId =
-    selectedRecommendation?.roleId || requestedRoleId
+  const effectiveRoleId =
+    requestedRoleId ||
+    (getCompanySlug(stateRecommendation) === companySlug
+      ? stateRecommendation?.roleId
+      : null)
   const preferredRoleName =
-    selectedRecommendation?.roleTitle ||
-    selectedRecommendation?.role?.title ||
-    getStringList(selectedRecommendation?.roles)[0]
+    getCompanySlug(stateRecommendation) === companySlug
+      ? stateRecommendation?.roleTitle ||
+        stateRecommendation?.role?.title ||
+        getStringList(stateRecommendation?.roles)[0]
+      : null
   const [apiState, setApiState] = useState({
     slug: null,
     status: 'loading',
@@ -250,23 +350,25 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
     error: '',
   })
   const [taskState, setTaskState] = useState({
-    preparationKey: null,
-    completedTasks: INITIAL_COMPLETED_TASKS,
+    recommendationId: null,
+    profileId: null,
+    completedTasks: {},
   })
   const apiStatus =
     apiState.slug === companySlug ? apiState.status : 'loading'
   const matchingProfile = matchingProfileState.profile ?? {}
+  const profileId = getProfileId(matchingProfile)
   const currentMatch =
     recommendationsState.status === 'loaded'
       ? recommendationsState.recommendations.find(
           (item) =>
             item.companySlug === companySlug &&
-            (preferredRoleId
-              ? item.roleId === preferredRoleId
+            (effectiveRoleId
+              ? item.roleId === effectiveRoleId
               : preferredRoleName
                 ? item.title === preferredRoleName
                 : true),
-        )
+        ) ?? null
       : null
   let recommendation = null
   let recommendationBuildError = null
@@ -274,54 +376,91 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
   if (
     apiStatus === 'loaded' &&
     apiState.company &&
-    recommendationsState.status !== 'loading'
+    matchingProfileState.status === 'loaded' &&
+    matchingProfile &&
+    recommendationsState.status === 'loaded'
   ) {
     try {
-      recommendation = getApiRecommendation(
-        apiState.company,
-        preferredRoleName,
-        preferredRoleId,
-        currentMatch,
-      )
+      if (currentMatch) {
+        recommendation = getApiRecommendation(
+          apiState.company,
+          currentMatch.title,
+          currentMatch.roleId,
+          currentMatch,
+        )
+      } else if (!effectiveRoleId) {
+        recommendation = getApiRecommendation(
+          apiState.company,
+          preferredRoleName,
+          null,
+          null,
+        )
+      }
     } catch (error) {
       recommendationBuildError = error
     }
   }
 
+  const isMissingProfile =
+    (matchingProfileState.status === 'loaded' && !matchingProfileState.profile) ||
+    recommendationsState.status === 'no-profile'
   const loadStatus =
-    apiStatus === 'error' || recommendationBuildError
+    apiStatus === 'error' ||
+    matchingProfileState.status === 'error' ||
+    recommendationsState.status === 'error' ||
+    recommendationBuildError
       ? 'error'
       : apiStatus === 'not-found'
         ? 'not-found'
-        : apiStatus !== 'loaded' || recommendationsState.status === 'loading'
-          ? 'loading'
-          : 'loaded'
-  const preparationRoleId =
-    recommendation?.roleId || preferredRoleId || recommendation?.id
-  const preparationStorageKey =
-    matchingProfile.profileId && preparationRoleId
-      ? `match-prep-${matchingProfile.profileId}-${preparationRoleId}`
-      : null
-  const legacyPreparationKey = recommendation
-    ? `match-prep-${recommendation.id}`
-    : null
-  const taskContextKey =
-    preparationStorageKey ||
-    (recommendation ? `session-${preparationRoleId}` : null)
+        : isMissingProfile
+          ? 'missing-profile'
+          : apiStatus !== 'loaded' ||
+              matchingProfileState.status === 'loading' ||
+              recommendationsState.status === 'loading'
+            ? 'loading'
+            : effectiveRoleId && !currentMatch
+              ? 'role-not-found'
+              : recommendation
+                ? 'loaded'
+                : 'not-found'
+  const preparationRoleId = recommendation?.roleId || currentMatch?.roleId
+  const preparationStorageKey = getPreparationStorageKey(
+    profileId,
+    preparationRoleId,
+  )
+  const generatedTasks =
+    recommendation && preparationRoleId
+      ? generatePreparationTasks(recommendation, matchingProfile)
+      : []
+  const savedPreparation = getSavedCompletedTasks(
+    profileId,
+    preparationRoleId,
+    generatedTasks,
+  )
+  const tasks = [...generatedTasks, ...savedPreparation.legacyTasks]
   const completedTasks =
-    taskState.preparationKey === taskContextKey
+    taskState.recommendationId === preparationRoleId &&
+    taskState.profileId === profileId
       ? taskState.completedTasks
-      : preparationStorageKey
-        ? getSavedCompletedTasks(
-            preparationStorageKey,
-            legacyPreparationKey,
-          )
-        : INITIAL_COMPLETED_TASKS
+      : savedPreparation.completedTasks
+
+  useEffect(() => {
+    if (!preparationStorageKey || !savedPreparation.needsMigration) return
+    try {
+      localStorage.setItem(
+        preparationStorageKey,
+        JSON.stringify(savedPreparation.completedTasks),
+      )
+    } catch {
+      // Keep the original profile-owned data if storage is unavailable.
+    }
+  }, [preparationStorageKey, savedPreparation])
 
   useEffect(() => {
     if (
       !preparationStorageKey ||
-      taskState.preparationKey !== preparationStorageKey
+      taskState.recommendationId !== preparationRoleId ||
+      taskState.profileId !== profileId
     ) {
       return
     }
@@ -332,30 +471,15 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
         JSON.stringify(taskState.completedTasks),
       )
     } catch {
-      // Checklist progress will remain available for the current session.
+      // Progress remains available for the current session.
     }
-  }, [preparationStorageKey, taskState])
+  }, [preparationStorageKey, preparationRoleId, profileId, taskState])
 
   useEffect(() => {
-    if (!preparationStorageKey || !legacyPreparationKey) return
-
-    try {
-      if (localStorage.getItem(preparationStorageKey) === null) {
-        const legacyTasks = localStorage.getItem(legacyPreparationKey)
-        if (parseCompletedTasks(legacyTasks)) {
-          localStorage.setItem(preparationStorageKey, legacyTasks)
-          localStorage.removeItem(legacyPreparationKey)
-        }
-      }
-    } catch {
-      // Checklist progress remains available under its legacy key.
-    }
-  }, [preparationStorageKey, legacyPreparationKey])
-
-  useEffect(() => {
+    const controller = new AbortController()
     let active = true
 
-    fetchCompanyBySlug(companySlug)
+    fetchCompanyBySlug(companySlug, { signal: controller.signal })
       .then((company) => {
         if (active) {
           setApiState({
@@ -365,8 +489,8 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
           })
         }
       })
-      .catch(() => {
-        if (active) {
+      .catch((error) => {
+        if (active && error?.name !== 'AbortError') {
           setApiState({
             slug: companySlug,
             status: 'error',
@@ -377,13 +501,9 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
 
     return () => {
       active = false
+      controller.abort()
     }
-  }, [
-    companySlug,
-    preferredRoleId,
-    preferredRoleName,
-    retryCount,
-  ])
+  }, [companySlug, retryCount])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -418,7 +538,15 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
     const controller = new AbortController()
     let active = true
 
-    fetchRecommendations({ signal: controller.signal })
+    const recommendationRequest = effectiveRoleId
+      ? fetchRecommendationById({
+          roleId: effectiveRoleId,
+          companySlug,
+          signal: controller.signal,
+        }).then((match) => (match ? [match] : []))
+      : fetchRecommendations({ signal: controller.signal })
+
+    recommendationRequest
       .then((recommendationList) => {
         if (active) {
           setRecommendationsState({
@@ -445,7 +573,7 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
       active = false
       controller.abort()
     }
-  }, [recommendationsRetryCount])
+  }, [companySlug, effectiveRoleId, recommendationsRetryCount])
 
   function retryMatchingProfile() {
     setMatchingProfileState({ status: 'loading', profile: null, error: '' })
@@ -464,6 +592,13 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
   if (!recommendation) {
     const isLoading = loadStatus === 'loading'
     const hasError = loadStatus === 'error'
+    const isRoleNotFound = loadStatus === 'role-not-found'
+    const isIncompleteProfile = loadStatus === 'missing-profile'
+    const errorMessage =
+      matchingProfileState.error ||
+      recommendationsState.error ||
+      recommendationBuildError?.message ||
+      'The match details could not be loaded. Please try again.'
 
     return (
       <main className="match-details-page">
@@ -475,15 +610,27 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
             {isLoading
               ? 'Loading company details'
               : hasError
-                ? 'Company details are unavailable'
-                : 'Company not found'}
+                ? apiStatus === 'error'
+                  ? 'Company details are unavailable'
+                  : 'Match details are unavailable'
+                : isIncompleteProfile
+                  ? 'Complete your Matching Profile first'
+                : isRoleNotFound
+                  ? 'Role not found'
+                  : 'Company not found'}
           </h1>
           <p>
             {isLoading
               ? 'Looking up this company in the company directory.'
               : hasError
-                ? 'We could not reach the company service. Check that the backend is running, then try again.'
-                : 'We could not find a company with that identifier. Check the URL or choose a recommendation.'}
+                ? apiStatus === 'error'
+                  ? 'We could not reach the company service. Check that the backend is running, then try again.'
+                  : errorMessage
+                : isIncompleteProfile
+                  ? 'Your profile is needed to calculate and explain this recommendation.'
+                : isRoleNotFound
+                  ? 'We could not find the selected role for this company. Check the URL or choose a recommendation.'
+                  : 'We could not find a company with that identifier. Check the URL or choose a recommendation.'}
           </p>
           {hasError ? (
             <button
@@ -494,11 +641,25 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
                   status: 'loading',
                   company: null,
                 })
+                setMatchingProfileState({
+                  status: 'loading',
+                  profile: null,
+                  error: '',
+                })
+                setRecommendationsState({
+                  status: 'loading',
+                  recommendations: [],
+                  error: '',
+                })
                 setRetryCount((count) => count + 1)
+                setMatchingProfileRetryCount((count) => count + 1)
+                setRecommendationsRetryCount((count) => count + 1)
               }}
             >
               Try again
             </button>
+          ) : isIncompleteProfile ? (
+            <Link to="/profile?tab=matching">Complete Matching Profile</Link>
           ) : (
             !isLoading && <Link to="/recommendations">Back to Recommendations</Link>
           )}
@@ -536,79 +697,42 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
   const isProvisional =
     recommendation.matchingMode === 'provisional' ||
     recommendation.verificationStatus !== 'verified'
-  const profileSkills = getStringList(matchingProfile.skills)
-  const roleSkills = getStringList(
-    recommendation.skillsToBuild ?? recommendation.skills,
-  )
-  const coursework = getStringList(matchingProfile.coursework)
+  const matchedSkills = getStringList(recommendation.matchedSkills)
+  const missingSkills = getStringList(recommendation.missingSkills)
+  const matchedCoursework = getStringList(recommendation.matchedCoursework)
+  const missingCoursework = getStringList(recommendation.missingCoursework)
   const roleCoursework = getStringList(recommendation.coursework)
   const roleCareerInterests = getStringList(recommendation.careerInterests)
+  const skillFactor = factors.find((factor) => factor.name === 'skills')
+  const courseworkFactor = factors.find((factor) => factor.name === 'coursework')
+  const careerInterestFactor = factors.find(
+    (factor) => factor.name === 'careerInterest',
+  )
+  const experienceFactor = factors.find(
+    (factor) => factor.name === 'experience',
+  )
   const questions = getStringList(
     recommendation.questionsToBeReadyFor,
   )
   const prepQuestions =
     questions.length > 0 ? questions : DEFAULT_QUESTIONS
-  const roleTitlePhrase = roleTitle.toLowerCase()
   const companyInitial = companyName.trim().charAt(0).toUpperCase() || 'C'
-  const tasks = [
-    {
-      title: 'Review your match summary',
-      description:
-        'Read through the company and role details and note the information that matters most to you.',
-      hint: 'Done when you check it off',
-    },
-    {
-      title: `Research ${companyName}`,
-      description:
-        'Skim the company mission, recent projects, and team page. Write down one thing that excites you.',
-      hint: 'Suggested prep task',
-    },
-    {
-      title: 'Tailor your resume for this role',
-      description: `Highlight relevant skills and projects for ${roleTitlePhrase}.`,
-      hint: 'Suggested prep task',
-    },
-    {
-      title: 'Practice your top interview questions',
-      description:
-        'Review the prompts below and prepare examples from your experience.',
-      hint: 'Suggested prep task',
-    },
-  ]
-  const completedCount = completedTasks.filter(Boolean).length
-  const comparisons = [
-    {
-      student: `Career interest: ${matchingProfile.careerInterest || 'Not provided'}`,
-      company: [
-        `Industry: ${recommendation.industry || 'Not provided'}`,
-        `Career interests: ${roleCareerInterests.join(', ') || 'Not available'}`,
-      ].join(' · '),
-    },
-    {
-      student: `Skills selected: ${profileSkills.join(', ') || 'None selected'}`,
-      company:       `Curated matching skills: ${getStringList(recommendation.skills).join(', ') || 'Not available'}`,
-    },
-    {
-      student: `Coursework: ${coursework.join(', ') || 'None selected'}`,
-      company: [
-        `Related coursework: ${roleCoursework.join(', ') || 'Not available'}`,
-        `Minimum experience: ${recommendation.minimumExperienceLevel || 'Unknown'}`,
-      ].join(' · '),
-    },
-  ]
-
-  function toggleTask(index) {
+  const completedCount = tasks.filter((task) => completedTasks[task.id]).length
+  function toggleTask(taskId) {
     setTaskState((currentState) => {
       const currentTasks =
-        currentState.preparationKey === taskContextKey
+        currentState.recommendationId === preparationRoleId &&
+        currentState.profileId === profileId
           ? currentState.completedTasks
           : completedTasks
 
       return {
-        preparationKey: taskContextKey,
-        completedTasks: currentTasks.map((isComplete, taskIndex) =>
-          taskIndex === index ? !isComplete : isComplete,
-        ),
+        recommendationId: preparationRoleId,
+        profileId,
+        completedTasks: {
+          ...currentTasks,
+          [taskId]: !currentTasks[taskId],
+        },
       }
     })
   }
@@ -780,15 +904,15 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
             aria-labelledby="match-details-why-heading"
           >
             <header className="match-details__section-heading">
-              <h2 id="match-details-why-heading">Why you matched</h2>
+              <h2 id="match-details-why-heading">Match Score Breakdown</h2>
               <p>
                 {score === null
                   ? 'A personalized score is unavailable because no matching factors could be scored.'
-                  : `Provisional career relevance score based on ${coveragePercent ?? 0}% of the matching-factor weights.`}
+                  : `Profile alignment score based on ${coveragePercent ?? 0}% of the matching-factor weights.`}
               </p>
               <p className="match-details__prototype-note">
-                {recommendation.note ||
-                  'A relevance estimate is not a hiring probability.'}
+                This score reflects profile alignment; it is not the probability
+                of being hired.
               </p>
             </header>
             <div className="match-details__metrics">
@@ -802,37 +926,85 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
           </section>
 
           <section
-            className="match-details__comparison"
-            aria-label="Your profile compared with curated role associations"
+            className="match-details__explanations"
+            aria-labelledby="match-details-explanations-heading"
           >
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Your profile</th>
-                  <th scope="col">Curated role associations</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comparisons.map(({ student, company }) => (
-                  <tr key={student}>
-                    <td>{student}</td>
-                    <td>{company}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <img
-              className="match-details__comparison-row-divider"
-              src={comparisonRowDivider}
-              alt=""
-              aria-hidden="true"
-            />
-            <span
-              className="match-details__comparison-column-divider"
-              aria-hidden="true"
-            >
-              <img src={comparisonColumnDivider} alt="" />
-            </span>
+            <header className="match-details__explanations-heading">
+              <h2 id="match-details-explanations-heading">
+                Personalized Match Explanation
+              </h2>
+              <p>
+                Skills, coursework, and career-interest associations are curated
+                matching data, not verified employer requirements. Unavailable
+                data does not mean a requirement is satisfied.
+              </p>
+            </header>
+            <div className="match-details__explanation-grid">
+              <article className="match-details__explanation">
+                <h3>Career interest alignment</h3>
+                <p className="match-details__explanation-context">
+                  Your interest:{' '}
+                  {matchingProfile.careerInterest || 'Not provided'}
+                </p>
+                <p className="match-details__explanation-context">
+                  Curated role associations:{' '}
+                  {roleCareerInterests.length > 0
+                    ? roleCareerInterests.join(', ')
+                    : 'Not available'}
+                </p>
+                <p className="match-details__explanation-result">
+                  {careerInterestFactor?.detail ||
+                    'Career-interest alignment is unavailable from the returned match data.'}
+                </p>
+              </article>
+              <article className="match-details__explanation">
+                <h3>Experience alignment</h3>
+                <p className="match-details__explanation-context">
+                  Your experience:{' '}
+                  {matchingProfile.experienceLevel || 'Not provided'}
+                </p>
+                <p className="match-details__explanation-context">
+                  Listed minimum:{' '}
+                  {recommendation.minimumExperienceLevel || 'Not available'}
+                </p>
+                <p className="match-details__explanation-result">
+                  {experienceFactor?.detail ||
+                    'Experience alignment is unavailable from the returned match data.'}
+                </p>
+              </article>
+              <article className="match-details__explanation match-details__explanation--coursework">
+                <h3>Coursework</h3>
+                <p className="match-details__explanation-context">
+                  Curated role associations:{' '}
+                  {roleCoursework.length > 0
+                    ? roleCoursework.join(', ')
+                    : 'Not available'}
+                </p>
+                <div className="match-details__coursework-grid">
+                  <AssociationList
+                    title="Matched coursework"
+                    items={matchedCoursework}
+                    emptyMessage={
+                      recommendation.matchedCoursework === null ||
+                      courseworkFactor?.earned === null ||
+                      !courseworkFactor
+                        ? 'Matched coursework is unavailable because curated coursework data was not available.'
+                        : 'No matched coursework was identified.'
+                    }
+                  />
+                  <AssociationList
+                    title="Missing / suggested coursework"
+                    items={missingCoursework}
+                    variant="future"
+                    emptyMessage={
+                      courseworkFactor?.earned === null || !courseworkFactor
+                        ? 'Curated coursework data is unavailable, so gaps cannot be assessed.'
+                        : 'No missing coursework was identified among the curated matching associations.'
+                    }
+                  />
+                </div>
+              </article>
+            </div>
           </section>
         </div>
 
@@ -840,6 +1012,9 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
           <header className="match-details__prep-heading">
             <h2>Your prep plan</h2>
             <p>Steps to take before your intro call</p>
+            <p className="match-details__prep-storage-note">
+              Checklist progress is stored locally in this browser.
+            </p>
           </header>
 
           <section
@@ -860,22 +1035,24 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
             >
               <span
                 style={{
-                  width: `${(completedCount / tasks.length) * 100}%`,
+                  width: `${
+                    tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0
+                  }%`,
                 }}
               />
             </div>
             <div className="match-details__task-list">
-              {tasks.map((task, index) => {
-                const taskId = `prep-${recommendation.id}-${index}`
-                const isComplete = completedTasks[index]
+              {tasks.map((task) => {
+                const taskId = `prep-${preparationRoleId}-${task.id}`
+                const isComplete = completedTasks[task.id]
 
                 return (
-                  <div className="match-details__task" key={task.title}>
+                  <div className="match-details__task" key={task.id}>
                     <input
                       id={taskId}
                       type="checkbox"
                       checked={isComplete}
-                      onChange={() => toggleTask(index)}
+                      onChange={() => toggleTask(task.id)}
                       disabled={matchingProfileState.status === 'loading'}
                       aria-label={task.title}
                       aria-describedby={`${taskId}-description ${taskId}-hint`}
@@ -911,6 +1088,16 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
                         </span>
                       </span>
                     </label>
+                    {task.url && (
+                      <a
+                        className="match-details__task-link"
+                        href={task.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {task.linkLabel}
+                      </a>
+                    )}
                   </div>
                 )
               })}
@@ -945,39 +1132,46 @@ function MatchDetails({ recommendation: providedRecommendation } = {}) {
 
           <section
             className="match-details__skills"
-            aria-label="Skills to prepare"
+            aria-label="Personalized skill match"
           >
             <div>
-              <h2>Skills you already have</h2>
-              <ul>
-                {profileSkills.length > 0 ? (
-                  profileSkills.map((skill) => (
-                    <li className="is-current" key={skill}>
+              <h2>Matched skills</h2>
+              <ul className="match-details__association-list">
+                {matchedSkills.length > 0 ? (
+                  matchedSkills.map((skill, index) => (
+                    <li
+                      className="match-details__association-badge"
+                      key={`${skill}-${index}`}
+                    >
                       {skill}
                     </li>
                   ))
                 ) : (
                   <li className="match-details__skill-empty">
-                    No skills selected
+                    {skillFactor?.earned === null || !skillFactor
+                      ? 'Curated skill data is unavailable.'
+                      : 'No matched skills were identified.'}
                   </li>
                 )}
               </ul>
             </div>
             <div>
-              <h2>Worth building before you apply</h2>
-              <p className="match-details__skills-note">
-                Role-listed skills; gaps are not calculated.
-              </p>
-              <ul>
-                {roleSkills.length > 0 ? (
-                  roleSkills.map((skill) => (
-                    <li className="is-future" key={skill}>
+              <h2>Missing skills / to develop</h2>
+              <ul className="match-details__association-list">
+                {missingSkills.length > 0 ? (
+                  missingSkills.map((skill, index) => (
+                    <li
+                      className="match-details__association-badge is-future"
+                      key={`${skill}-${index}`}
+                    >
                       {skill}
                     </li>
                   ))
                 ) : (
                   <li className="match-details__skill-empty">
-                    No role skills listed
+                    {skillFactor?.earned === null || !skillFactor
+                      ? 'Skill gaps cannot be assessed without curated skill data.'
+                      : 'No skill gaps were identified among the curated matching associations.'}
                   </li>
                 )}
               </ul>

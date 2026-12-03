@@ -100,6 +100,7 @@ const recommendation: RecommendedRole = {
   ],
   matchedSkills: ['typescript'],
   missingSkills: [],
+  matchedCoursework: ['data structures'],
   missingCoursework: [],
   note: 'Career relevance estimate, not a hiring probability or employer-confirmed requirements.',
   sourceUrl: null,
