@@ -164,6 +164,21 @@ model ExperienceLevel {
   @@map("experience_levels")
 }
 
+model Student {
+  studentId       String           @id @default(uuid()) @map("student_id") @db.Uuid
+  fullName        String?          @map("full_name")
+  email           String?
+  year            String?
+  concentration   String?
+  linkedIn        String?          @map("linked_in")
+  aboutMe         String?          @map("about_me") @db.Text
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  matchingProfile MatchingProfile?
+
+  @@map("students")
+}
+
 model MatchingProfile {
   profileId         String   @id @default(uuid()) @map("profile_id") @db.Uuid
   studentId         String   @unique @map("student_id") @db.Uuid
@@ -172,6 +187,7 @@ model MatchingProfile {
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  student         Student                     @relation(fields: [studentId], references: [studentId], onDelete: Restrict, onUpdate: Cascade)
   careerInterest  CareerInterest              @relation(fields: [careerInterestId], references: [careerInterestId], onDelete: Restrict, onUpdate: Cascade)
   experienceLevel ExperienceLevel             @relation(fields: [experienceLevelId], references: [experienceLevelId], onDelete: Restrict, onUpdate: Cascade)
   skills          MatchingProfileSkill[]

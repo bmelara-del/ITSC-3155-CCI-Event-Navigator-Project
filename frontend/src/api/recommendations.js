@@ -74,7 +74,10 @@ function isRecommendation(value) {
 }
 
 export async function fetchRecommendations({ signal } = {}) {
-  const response = await fetch(`${API_BASE_URL}/recommendations`, { signal })
+  const response = await fetch(`${API_BASE_URL}/recommendations`, {
+    signal,
+    cache: 'no-store',
+  })
 
   if (response.status === 404) {
     return null

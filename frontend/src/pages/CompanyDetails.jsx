@@ -122,7 +122,10 @@ function CompanyDetails() {
             See how your background and career interests compare with this
             employer
           </p>
-          <Link className="company-details__match-link" to="/matching-profile">
+          <Link
+            className="company-details__match-link"
+            to="/profile?tab=matching"
+          >
             Check my match
           </Link>
         </div>

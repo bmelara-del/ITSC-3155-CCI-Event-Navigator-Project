@@ -7,6 +7,8 @@ import comparisonColumnDivider from '../assets/figma/match-comparison-column-div
 import prepCheck from '../assets/figma/match-prep-check.svg'
 import questionNumber from '../assets/figma/match-question-number.svg'
 import { fetchCompanyBySlug } from '../api/companies.js'
+import { fetchMatchingProfile } from '../api/matchingProfiles.js'
+import { fetchRecommendations } from '../api/recommendations.js'
 import './MatchDetails.css'
 
 const INITIAL_COMPLETED_TASKS = [true, true, false, false]
@@ -25,25 +27,32 @@ const DEFAULT_QUESTIONS = [
   'What do you hope to learn in this role?',
 ]
 
-function getSavedCompletedTasks(recommendationId) {
+function getSavedCompletedTasks(storageKey, legacyStorageKey) {
   try {
-    const savedTasks = localStorage.getItem(`match-prep-${recommendationId}`)
-    if (savedTasks) {
-      const parsedTasks = JSON.parse(savedTasks)
-
-      if (
-        Array.isArray(parsedTasks) &&
-        parsedTasks.length === INITIAL_COMPLETED_TASKS.length &&
-        parsedTasks.every((task) => typeof task === 'boolean')
-      ) {
-        return parsedTasks
-      }
-    }
+    const savedTasks =
+      localStorage.getItem(storageKey) ??
+      (legacyStorageKey ? localStorage.getItem(legacyStorageKey) : null)
+    return parseCompletedTasks(savedTasks) ?? INITIAL_COMPLETED_TASKS
   } catch {
     // Continue using the default checklist if saved data is unavailable.
   }
 
   return INITIAL_COMPLETED_TASKS
+}
+
+function parseCompletedTasks(savedTasks) {
+  if (!savedTasks) return null
+
+  try {
+    const parsedTasks = JSON.parse(savedTasks)
+    return Array.isArray(parsedTasks) &&
+      parsedTasks.length === INITIAL_COMPLETED_TASKS.length &&
+      parsedTasks.every((task) => typeof task === 'boolean')
+      ? parsedTasks
+      : null
+  } catch {
+    return null
+  }
 }
 
 function isRecommendation(value) {
@@ -79,7 +88,7 @@ function getApiRecommendation(
   company,
   preferredRoleName,
   preferredRoleId,
-  selectedMatch,
+  currentMatch,
 ) {
   if (
     !company ||
@@ -111,15 +120,21 @@ function getApiRecommendation(
 
   return {
     id: company.companyId,
+    roleId: primaryRole.roleId,
     slug: company.slug,
     name: company.name,
     industry: company.industry,
     description: company.description,
-    companyCareersUrl: company.careersUrl,
-    companySourceUrl: company.sourceUrl,
-    companySourceType: company.sourceType,
-    companyVerificationStatus: company.verificationStatus,
-    companyLastVerifiedAt: company.lastVerifiedAt,
+    companyCareersUrl:
+      currentMatch?.companyCareersUrl ?? company.careersUrl,
+    companySourceUrl:
+      currentMatch?.companySourceUrl ?? company.sourceUrl,
+    companySourceType:
+      currentMatch?.companySourceType ?? company.sourceType,
+    companyVerificationStatus:
+      currentMatch?.companyVerificationStatus ?? company.verificationStatus,
+    companyLastVerifiedAt:
+      currentMatch?.companyLastVerifiedAt ?? company.lastVerifiedAt,
     roles: roles
       .map((role) => role?.title)
       .filter((title) => typeof title === 'string' && title.length > 0),
@@ -130,25 +145,29 @@ function getApiRecommendation(
     workArrangement: primaryRole.workArrangement,
     term: primaryRole.term,
     minimumExperienceLevel: primaryRole.minimumExperienceLevel?.label,
-    sourceUrl: primaryRole.sourceUrl,
-    sourceType: primaryRole.sourceType,
-    sourcePage: primaryRole.sourcePage,
-    externalJobId: primaryRole.externalJobId,
-    verificationStatus: primaryRole.verificationStatus,
-    lastVerifiedAt: primaryRole.lastVerifiedAt,
-    postingStatus: primaryRole.postingStatus,
-    matchingMode: primaryRole.matchingMode,
-    matchingDataNote: primaryRole.matchingDataNote,
+    sourceUrl: currentMatch?.sourceUrl ?? primaryRole.sourceUrl,
+    sourceType: currentMatch?.sourceType ?? primaryRole.sourceType,
+    sourcePage: currentMatch?.sourcePage ?? primaryRole.sourcePage,
+    externalJobId: currentMatch?.externalJobId ?? primaryRole.externalJobId,
+    verificationStatus:
+      currentMatch?.verificationStatus ?? primaryRole.verificationStatus,
+    lastVerifiedAt:
+      currentMatch?.lastVerifiedAt ?? primaryRole.lastVerifiedAt,
+    postingStatus:
+      currentMatch?.postingStatus ?? primaryRole.postingStatus,
+    matchingMode: currentMatch?.matchingMode ?? primaryRole.matchingMode,
+    matchingDataNote:
+      currentMatch?.matchingDataNote ?? primaryRole.matchingDataNote,
     skills: getRecordNames(primaryRole.skills, 'name'),
     coursework: getRecordNames(primaryRole.coursework, 'name'),
     careerInterests: getRecordNames(primaryRole.careerInterests, 'label'),
-    score: selectedMatch?.score ?? null,
-    coveragePercent: selectedMatch?.coveragePercent ?? null,
-    factors: selectedMatch?.factors ?? [],
-    matchedSkills: selectedMatch?.matchedSkills ?? [],
-    missingSkills: selectedMatch?.missingSkills ?? [],
-    missingCoursework: selectedMatch?.missingCoursework ?? [],
-    note: selectedMatch?.note ?? null,
+    score: currentMatch?.score ?? null,
+    coveragePercent: currentMatch?.coveragePercent ?? null,
+    factors: currentMatch?.factors ?? [],
+    matchedSkills: currentMatch?.matchedSkills ?? [],
+    missingSkills: currentMatch?.missingSkills ?? [],
+    missingCoursework: currentMatch?.missingCoursework ?? [],
+    note: currentMatch?.note ?? null,
   }
 }
 
@@ -187,10 +206,7 @@ function MetricBar({ factor }) {
   )
 }
 
-function MatchDetails({
-  recommendation: providedRecommendation,
-  matchingProfile: providedMatchingProfile,
-} = {}) {
+function MatchDetails({ recommendation: providedRecommendation } = {}) {
   const { companySlug } = useParams()
   const { state } = useLocation()
   const [searchParams] = useSearchParams()
@@ -215,40 +231,126 @@ function MatchDetails({
     selectedRecommendation?.roleTitle ||
     selectedRecommendation?.role?.title ||
     getStringList(selectedRecommendation?.roles)[0]
-  const matchingProfile =
-    providedMatchingProfile ?? state?.matchingProfile ?? {}
   const [apiState, setApiState] = useState({
     slug: null,
     status: 'loading',
-    recommendation: null,
+    company: null,
   })
   const [retryCount, setRetryCount] = useState(0)
+  const [matchingProfileRetryCount, setMatchingProfileRetryCount] = useState(0)
+  const [recommendationsRetryCount, setRecommendationsRetryCount] = useState(0)
+  const [matchingProfileState, setMatchingProfileState] = useState({
+    status: 'loading',
+    profile: null,
+    error: '',
+  })
+  const [recommendationsState, setRecommendationsState] = useState({
+    status: 'loading',
+    recommendations: [],
+    error: '',
+  })
   const [taskState, setTaskState] = useState({
-    recommendationId: null,
+    preparationKey: null,
     completedTasks: INITIAL_COMPLETED_TASKS,
   })
   const apiStatus =
     apiState.slug === companySlug ? apiState.status : 'loading'
-  const recommendation =
-    apiStatus === 'loaded' ? apiState.recommendation : null
-  const loadStatus = apiStatus
+  const matchingProfile = matchingProfileState.profile ?? {}
+  const currentMatch =
+    recommendationsState.status === 'loaded'
+      ? recommendationsState.recommendations.find(
+          (item) =>
+            item.companySlug === companySlug &&
+            (preferredRoleId
+              ? item.roleId === preferredRoleId
+              : preferredRoleName
+                ? item.title === preferredRoleName
+                : true),
+        )
+      : null
+  let recommendation = null
+  let recommendationBuildError = null
+
+  if (
+    apiStatus === 'loaded' &&
+    apiState.company &&
+    recommendationsState.status !== 'loading'
+  ) {
+    try {
+      recommendation = getApiRecommendation(
+        apiState.company,
+        preferredRoleName,
+        preferredRoleId,
+        currentMatch,
+      )
+    } catch (error) {
+      recommendationBuildError = error
+    }
+  }
+
+  const loadStatus =
+    apiStatus === 'error' || recommendationBuildError
+      ? 'error'
+      : apiStatus === 'not-found'
+        ? 'not-found'
+        : apiStatus !== 'loaded' || recommendationsState.status === 'loading'
+          ? 'loading'
+          : 'loaded'
+  const preparationRoleId =
+    recommendation?.roleId || preferredRoleId || recommendation?.id
+  const preparationStorageKey =
+    matchingProfile.profileId && preparationRoleId
+      ? `match-prep-${matchingProfile.profileId}-${preparationRoleId}`
+      : null
+  const legacyPreparationKey = recommendation
+    ? `match-prep-${recommendation.id}`
+    : null
+  const taskContextKey =
+    preparationStorageKey ||
+    (recommendation ? `session-${preparationRoleId}` : null)
   const completedTasks =
-    taskState.recommendationId === recommendation?.id
+    taskState.preparationKey === taskContextKey
       ? taskState.completedTasks
-      : INITIAL_COMPLETED_TASKS
+      : preparationStorageKey
+        ? getSavedCompletedTasks(
+            preparationStorageKey,
+            legacyPreparationKey,
+          )
+        : INITIAL_COMPLETED_TASKS
 
   useEffect(() => {
-    if (taskState.recommendationId !== recommendation?.id) return
+    if (
+      !preparationStorageKey ||
+      taskState.preparationKey !== preparationStorageKey
+    ) {
+      return
+    }
 
     try {
       localStorage.setItem(
-        `match-prep-${recommendation.id}`,
+        preparationStorageKey,
         JSON.stringify(taskState.completedTasks),
       )
     } catch {
       // Checklist progress will remain available for the current session.
     }
-  }, [recommendation?.id, taskState])
+  }, [preparationStorageKey, taskState])
+
+  useEffect(() => {
+    if (!preparationStorageKey || !legacyPreparationKey) return
+
+    try {
+      if (localStorage.getItem(preparationStorageKey) === null) {
+        const legacyTasks = localStorage.getItem(legacyPreparationKey)
+        if (parseCompletedTasks(legacyTasks)) {
+          localStorage.setItem(preparationStorageKey, legacyTasks)
+          localStorage.removeItem(legacyPreparationKey)
+        }
+      }
+    } catch {
+      // Checklist progress remains available under its legacy key.
+    }
+  }, [preparationStorageKey, legacyPreparationKey])
 
   useEffect(() => {
     let active = true
@@ -256,32 +358,20 @@ function MatchDetails({
     fetchCompanyBySlug(companySlug)
       .then((company) => {
         if (active) {
-          const nextRecommendation = company
-            ? getApiRecommendation(
-                company,
-                preferredRoleName,
-                preferredRoleId,
-                selectedRecommendation,
-              )
-            : null
-
-          if (nextRecommendation) {
-            setTaskState({
-              recommendationId: nextRecommendation.id,
-              completedTasks: getSavedCompletedTasks(nextRecommendation.id),
-            })
-          }
-
           setApiState({
             slug: companySlug,
             status: company ? 'loaded' : 'not-found',
-            recommendation: nextRecommendation,
+            company,
           })
         }
       })
       .catch(() => {
         if (active) {
-          setApiState({ slug: companySlug, status: 'error', recommendation: null })
+          setApiState({
+            slug: companySlug,
+            status: 'error',
+            company: null,
+          })
         }
       })
 
@@ -293,8 +383,83 @@ function MatchDetails({
     preferredRoleId,
     preferredRoleName,
     retryCount,
-    selectedRecommendation,
   ])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+
+    fetchMatchingProfile({ signal: controller.signal })
+      .then((profile) => {
+        if (active) {
+          setMatchingProfileState({ status: 'loaded', profile, error: '' })
+        }
+      })
+      .catch((error) => {
+        if (active && error?.name !== 'AbortError') {
+          setMatchingProfileState({
+            status: 'error',
+            profile: null,
+            error:
+              error instanceof Error
+                ? error.message
+                : 'Your matching profile could not be loaded.',
+          })
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [matchingProfileRetryCount])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+
+    fetchRecommendations({ signal: controller.signal })
+      .then((recommendationList) => {
+        if (active) {
+          setRecommendationsState({
+            status: recommendationList === null ? 'no-profile' : 'loaded',
+            recommendations: recommendationList ?? [],
+            error: '',
+          })
+        }
+      })
+      .catch((error) => {
+        if (active && error?.name !== 'AbortError') {
+          setRecommendationsState({
+            status: 'error',
+            recommendations: [],
+            error:
+              error instanceof Error
+                ? error.message
+                : 'Your match details could not be refreshed.',
+          })
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [recommendationsRetryCount])
+
+  function retryMatchingProfile() {
+    setMatchingProfileState({ status: 'loading', profile: null, error: '' })
+    setMatchingProfileRetryCount((count) => count + 1)
+  }
+
+  function retryRecommendations() {
+    setRecommendationsState({
+      status: 'loading',
+      recommendations: [],
+      error: '',
+    })
+    setRecommendationsRetryCount((count) => count + 1)
+  }
 
   if (!recommendation) {
     const isLoading = loadStatus === 'loading'
@@ -327,7 +492,7 @@ function MatchDetails({
                 setApiState({
                   slug: companySlug,
                   status: 'loading',
-                  recommendation: null,
+                  company: null,
                 })
                 setRetryCount((count) => count + 1)
               }}
@@ -435,12 +600,12 @@ function MatchDetails({
   function toggleTask(index) {
     setTaskState((currentState) => {
       const currentTasks =
-        currentState.recommendationId === recommendation.id
+        currentState.preparationKey === taskContextKey
           ? currentState.completedTasks
-          : INITIAL_COMPLETED_TASKS
+          : completedTasks
 
       return {
-        recommendationId: recommendation.id,
+        preparationKey: taskContextKey,
         completedTasks: currentTasks.map((isComplete, taskIndex) =>
           taskIndex === index ? !isComplete : isComplete,
         ),
@@ -459,6 +624,39 @@ function MatchDetails({
               conversation.
             </p>
           </header>
+
+          {matchingProfileState.status === 'loading' && (
+            <p className="match-details__prototype-note" role="status">
+              Loading your matching profile.
+            </p>
+          )}
+          {matchingProfileState.status === 'error' && (
+            <p className="match-details__prototype-note" role="alert">
+              {matchingProfileState.error}{' '}
+              <button type="button" onClick={retryMatchingProfile}>
+                Retry profile lookup
+              </button>{' '}
+              <Link to="/profile?tab=matching">Open Matching Profile</Link>
+            </p>
+          )}
+          {matchingProfileState.status === 'loaded' &&
+            !matchingProfileState.profile && (
+              <p className="match-details__prototype-note" role="status">
+                Complete your matching profile to personalize this preparation
+                plan.{' '}
+                <Link to="/profile?tab=matching">
+                  Complete My Matching Profile
+                </Link>
+              </p>
+            )}
+          {recommendationsState.status === 'error' && (
+            <p className="match-details__prototype-note" role="alert">
+              {recommendationsState.error}{' '}
+              <button type="button" onClick={retryRecommendations}>
+                Retry match refresh
+              </button>
+            </p>
+          )}
 
           <section
             className="match-details__company"
@@ -678,6 +876,7 @@ function MatchDetails({
                       type="checkbox"
                       checked={isComplete}
                       onChange={() => toggleTask(index)}
+                      disabled={matchingProfileState.status === 'loading'}
                       aria-label={task.title}
                       aria-describedby={`${taskId}-description ${taskId}-hint`}
                     />

@@ -23,11 +23,19 @@ function ProfileValue({ label, children }) {
   )
 }
 
-function SavedMatchingProfile({ profile, onEdit, successMessage }) {
+function SavedMatchingProfile({
+  profile,
+  onEdit,
+  successMessage,
+  embedded = false,
+  showRecommendations = true,
+}) {
   return (
-    <main className="saved-profile">
+    <section
+      className={`saved-profile${embedded ? ' saved-profile--embedded' : ''}`}
+    >
       <header className="saved-profile__intro">
-        <h1>My Saved Matching Profile</h1>
+        <h2>My Saved Matching Profile</h2>
         <p>Review the questionnaire answers saved to your profile.</p>
       </header>
 
@@ -50,9 +58,17 @@ function SavedMatchingProfile({ profile, onEdit, successMessage }) {
             {profile.careerInterest || 'Not provided'}
           </ProfileValue>
           <ProfileValue label="Key skills">
-            {profile.skills.length > 0
-              ? profile.skills.join(', ')
-              : 'No skills selected'}
+            {profile.skills.length > 0 ? (
+              <span className="saved-profile__skills" aria-label="Profile skills">
+                {profile.skills.map((skill) => (
+                  <span className="saved-profile__skill" key={skill}>
+                    {skill}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              'No skills selected'
+            )}
           </ProfileValue>
           <ProfileValue label="Relevant coursework">
             {profile.coursework.length > 0
@@ -71,10 +87,12 @@ function SavedMatchingProfile({ profile, onEdit, successMessage }) {
           <button type="button" onClick={onEdit}>
             Edit My Profile
           </button>
-          <Link to="/recommendations">View Recommendations</Link>
+          {showRecommendations && (
+            <Link to="/recommendations">View Recommendations</Link>
+          )}
         </div>
       </section>
-    </main>
+    </section>
   )
 }
 

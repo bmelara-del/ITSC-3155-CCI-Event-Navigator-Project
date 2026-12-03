@@ -4,8 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ExploreCompanies from './ExploreCompanies.jsx'
 import Home from './Home.jsx'
-import MatchingProfile from './MatchingProfile.jsx'
-import StudentProfile from './StudentProfile.jsx'
+import Profile from './Profile.jsx'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -17,8 +16,7 @@ function renderHome() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/companies" element={<ExploreCompanies />} />
-        <Route path="/matching-profile" element={<MatchingProfile />} />
-        <Route path="/student-profile" element={<StudentProfile />} />
+        <Route path="/profile" element={<Profile />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -45,7 +43,10 @@ describe('Home opportunity cards', () => {
     renderHome()
 
     const getMatched = screen.getByRole('link', { name: 'Get Matched' })
-    expect(getMatched).toHaveAttribute('href', '/matching-profile')
+    expect(getMatched).toHaveAttribute(
+      'href',
+      '/profile?tab=matching',
+    )
     await user.click(getMatched)
 
     expect(
@@ -56,8 +57,12 @@ describe('Home opportunity cards', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('links Get Started to the separate Student Profile page', async () => {
+  it('links Get Started to the Personal Profile tab', async () => {
     const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 404 })),
+    )
     renderHome()
 
     await user.click(screen.getByRole('link', { name: 'Get Started' }))
@@ -65,7 +70,7 @@ describe('Home opportunity cards', () => {
     expect(screen.getByRole('heading', { name: 'Create My Profile' }))
       .toBeInTheDocument()
     expect(
-      screen.getByText(/separate from your matching information/),
+      screen.getByText('Manage your personal information.'),
     ).toBeInTheDocument()
   })
 })

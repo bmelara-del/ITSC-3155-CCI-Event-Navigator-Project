@@ -6,6 +6,8 @@ import { createMatchingProfileRouter } from './routes/matchingProfileRoutes.ts'
 import type { MatchingProfileRepository } from './repositories/matchingProfileRepository.ts'
 import { createRecommendationRouter } from './routes/recommendationRoutes.ts'
 import type { RecommendationService } from './services/recommendationService.ts'
+import { createStudentProfileRouter } from './routes/studentProfileRoutes.ts'
+import type { StudentProfileRepository } from './repositories/studentProfileRepository.ts'
 
 const allowedOrigins = new Set([
   'http://localhost:5173',
@@ -16,6 +18,7 @@ export function createApp(
   companyRepository: CompanyRepository,
   matchingProfileRepository?: MatchingProfileRepository,
   recommendationService?: RecommendationService,
+  studentProfileRepository?: StudentProfileRepository,
 ) {
   const app = express()
 
@@ -43,6 +46,12 @@ export function createApp(
     app.use(
       '/api/recommendations',
       createRecommendationRouter(recommendationService),
+    )
+  }
+  if (studentProfileRepository) {
+    app.use(
+      '/api/student-profile',
+      createStudentProfileRouter(studentProfileRepository),
     )
   }
 

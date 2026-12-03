@@ -2,9 +2,8 @@ import { NavLink } from 'react-router'
 
 const navigationLinks = [
   { label: 'Explore Companies', to: '/companies' },
-  { label: 'My Matching Profile', to: '/matching-profile' },
   { label: 'Recommendations', to: '/recommendations' },
-  { label: 'My Profile', to: '/student-profile' },
+  { label: 'My Profile', to: '/profile' },
 ]
 
 function Navbar() {

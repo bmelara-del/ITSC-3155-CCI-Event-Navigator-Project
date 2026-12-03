@@ -5,11 +5,18 @@
   color: #111;
 }
 
+.student-profile--embedded {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
 .student-profile__intro {
   margin: 0 11px 15px;
 }
 
-.student-profile__intro h1 {
+.student-profile__intro h1,
+.student-profile__intro h2 {
   margin: 0;
   color: #050505;
   font-size: 32px;
@@ -264,7 +271,8 @@
     margin-left: 0;
   }
 
-  .student-profile__intro h1 {
+  .student-profile__intro h1,
+  .student-profile__intro h2 {
     font-size: clamp(28px, 7vw, 32px);
   }
 

@@ -132,8 +132,13 @@ test('returns a missing-profile outcome without querying roles', async () => {
   assert.equal(rolesQueried, false)
 })
 
-test('ranks roles and preserves each role company association', async () => {
+test('ranks roles using the saved matching profile and preserves company associations', async () => {
   const repositories = createRepositories()
+  let profileLookups = 0
+  repositories.matchingProfileRepository.findForStudent = async () => {
+    profileLookups += 1
+    return profile
+  }
   const service = createRecommendationService(
     repositories.matchingProfileRepository,
     repositories.recommendationRepository,
@@ -142,6 +147,7 @@ test('ranks roles and preserves each role company association', async () => {
   const result = await service.getRecommendations()
 
   assert.equal(result.status, 'found')
+  assert.equal(profileLookups, 1)
   if (result.status !== 'found') {
     return
   }

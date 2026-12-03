@@ -6,7 +6,7 @@ import './Recommendations.css'
 
 const INITIAL_RECOMMENDATION_COUNT = 6
 
-function RecommendationCard({ recommendation, matchingProfile, isFeatured }) {
+function RecommendationCard({ recommendation, isFeatured }) {
   const {
     roleId,
     title,
@@ -78,7 +78,7 @@ function RecommendationCard({ recommendation, matchingProfile, isFeatured }) {
         to={
           `/recommendations/${encodeURIComponent(companySlug)}/details?roleId=${encodeURIComponent(roleId)}`
         }
-        state={{ recommendation: detailsRecommendation, matchingProfile }}
+        state={{ recommendation: detailsRecommendation }}
         aria-label={`View Match Details for ${companyName} — ${title}`}
       >
         View Match Details
@@ -220,8 +220,11 @@ function Recommendations() {
           <p>
             Your profile helps us find company roles that fit your background.
           </p>
-          <Link className="recommendations-empty__action" to="/matching-profile">
-            Go to My Matching Profile
+          <Link
+            className="recommendations-empty__action"
+            to="/profile?tab=matching"
+          >
+            Go to Matching Profile
           </Link>
         </section>
       </main>
@@ -300,7 +303,6 @@ function Recommendations() {
             <RecommendationCard
               key={recommendation.roleId}
               recommendation={recommendation}
-              matchingProfile={matchingProfile}
               isFeatured={index === 0}
             />
           ))}

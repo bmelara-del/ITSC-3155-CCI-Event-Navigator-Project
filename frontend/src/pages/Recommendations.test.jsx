@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MatchDetails from './MatchDetails.jsx'
-import MatchingProfile from './MatchingProfile.jsx'
+import Profile from './Profile.jsx'
 import Recommendations from './Recommendations.jsx'
 
 afterEach(() => {
@@ -286,22 +286,89 @@ function stubRecommendationApi() {
   )
 }
 
-function renderRecommendations() {
+function renderRecommendations(initialEntry = '/recommendations') {
   return render(
-    <MemoryRouter initialEntries={['/recommendations']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route path="/recommendations" element={<Recommendations />} />
         <Route
           path="/recommendations/:companySlug/details"
           element={<MatchDetails />}
         />
-        <Route path="/matching-profile" element={<h1>Matching Profile</h1>} />
+        <Route path="/profile" element={<Profile />} />
       </Routes>
     </MemoryRouter>,
   )
 }
 
 describe('Recommendations', () => {
+  it('refetches the saved matching profile and recommendations after an edit', async () => {
+    let savedProfile = { ...matchingProfile, profileId: 'profile-1' }
+    let matchingProfileReads = 0
+    let recommendationReads = 0
+    const fetchMock = vi.fn(async (url, options = {}) => {
+      if (url.endsWith('/student-profile')) {
+        return jsonResponse({}, 404)
+      }
+
+      if (url.endsWith('/matching-profile')) {
+        if (options.method === 'PUT') {
+          savedProfile = {
+            ...savedProfile,
+            ...JSON.parse(options.body),
+            profileId: 'profile-1',
+            updatedAt: '2026-12-02T21:00:00.000Z',
+          }
+          return jsonResponse(savedProfile)
+        }
+
+        matchingProfileReads += 1
+        return jsonResponse(savedProfile)
+      }
+
+      if (url.endsWith('/recommendations')) {
+        recommendationReads += 1
+        return jsonResponse({
+          recommendations: [
+            {
+              ...apiRecommendations[0],
+              score: savedProfile.skills.includes('Python') ? 98 : 72,
+              matchedSkills: [...savedProfile.skills],
+            },
+          ],
+        })
+      }
+
+      return jsonResponse({}, 404)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    renderRecommendations('/profile?tab=matching')
+
+    await screen.findByRole('heading', { name: 'My Saved Matching Profile' })
+    await user.click(screen.getByRole('button', { name: 'Edit My Profile' }))
+    await user.click(screen.getByRole('button', { name: 'Python' }))
+    await user.click(screen.getByRole('button', { name: 'Save My Profile' }))
+    await screen.findByRole('heading', { name: 'My Saved Matching Profile' })
+    await user.click(screen.getByRole('link', { name: 'View Recommendations' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Recommended Companies' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Your profile:/)).toHaveTextContent('SQL, Git')
+    expect(screen.queryByText(/Python/)).not.toBeInTheDocument()
+    expect(screen.getByText('72% Match')).toBeInTheDocument()
+    expect(matchingProfileReads).toBe(2)
+    expect(recommendationReads).toBe(1)
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, options]) =>
+          url.endsWith('/student-profile') && options.method === 'PUT',
+      ),
+    ).toBe(false)
+  })
+
   it('loads the saved profile and displays fictional API recommendations', async () => {
     renderRecommendations()
 
@@ -414,10 +481,15 @@ describe('Recommendations', () => {
       }),
     ).toBeInTheDocument()
     await user.click(
-      screen.getByRole('link', { name: 'Go to My Matching Profile' }),
+      screen.getByRole('link', { name: 'Go to Matching Profile' }),
     )
     expect(
-      screen.getByRole('heading', { name: 'Matching Profile' }),
+      await screen.findByRole('heading', {
+        name: 'Create My Matching Profile',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'View Recommendations' }),
     ).toBeInTheDocument()
     expect(
       fetchMock.mock.calls.some(([url]) => url.endsWith('/recommendations')),
@@ -580,9 +652,9 @@ describe('Recommendations', () => {
     )
 
     render(
-      <MemoryRouter initialEntries={['/matching-profile']}>
+      <MemoryRouter initialEntries={['/profile?tab=matching']}>
         <Routes>
-          <Route path="/matching-profile" element={<MatchingProfile />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/recommendations" element={<Recommendations />} />
         </Routes>
       </MemoryRouter>,
