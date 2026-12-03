@@ -18,7 +18,7 @@ const opportunities = [
     description:
       'Tell us about your career interests, skills, coursework, and experience to get personalized matches.',
     action: 'Get Matched',
-    to: '/matching-profile',
+    to: '/profile?tab=matching',
     icon: matchesIcon,
     iconAlt: '',
   },
@@ -26,7 +26,7 @@ const opportunities = [
     title: 'Create Your Profile',
     description: 'Make a profile with us!',
     action: 'Get Started',
-    to: '/student-profile',
+    to: '/profile',
     icon: profileIcon,
     iconAlt: '',
   },

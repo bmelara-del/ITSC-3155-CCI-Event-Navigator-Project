@@ -98,6 +98,20 @@ test('GET /api/matching-profile returns 404 when no profile exists', async () =>
   }
 })
 
+test('GET /api/matching-profile does not accept a client-selected profile ID', async () => {
+  const server = await startServer(createRepository())
+
+  try {
+    const response = await fetch(
+      `${server.url}/api/matching-profile/00000000-0000-4000-8000-000000000099`,
+    )
+
+    assert.equal(response.status, 404)
+  } finally {
+    await server.close()
+  }
+})
+
 test('PUT /api/matching-profile creates or updates the current development profile', async () => {
   let receivedInput: MatchingProfileInput | undefined
   const server = await startServer(

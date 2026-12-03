@@ -21,10 +21,13 @@ const recommendation = {
 }
 
 const matchingProfile = {
+  profileId: 'profile-b',
   careerInterest: 'Software Engineering',
   skills: ['Java', 'SQL', 'Git'],
   coursework: ['Data Structures', 'Database Design'],
   experienceLevel: 'Beginner / No internship',
+  createdAt: '2026-11-14T20:00:00.000Z',
+  updatedAt: '2026-11-14T21:00:00.000Z',
 }
 
 function companyRecord(overrides = {}) {
@@ -55,6 +58,45 @@ function companyRecord(overrides = {}) {
   }
 }
 
+function currentRoleMatch(overrides = {}) {
+  return {
+    roleId: 'role-b-uuid',
+    title: 'Software Development',
+    companyId: 'company-b-uuid',
+    companyName: 'Company B',
+    companySlug: 'company-b',
+    score: 82,
+    coveragePercent: 80,
+    factors: [
+      {
+        name: 'skills',
+        weight: 40,
+        earned: 32,
+        detail: 'Current profile skills match.',
+      },
+    ],
+    matchedSkills: ['Current profile skill'],
+    missingSkills: ['Cloud'],
+    missingCoursework: ['Machine Learning'],
+    note: 'Current provisional match.',
+    companyCareersUrl: null,
+    companySourceUrl: null,
+    companySourceType: 'user_provided_screenshot',
+    companyVerificationStatus: 'unverified',
+    companyLastVerifiedAt: null,
+    sourceUrl: null,
+    sourceType: 'user_provided_screenshot',
+    sourcePage: null,
+    externalJobId: null,
+    verificationStatus: 'unverified',
+    lastVerifiedAt: null,
+    postingStatus: 'unknown',
+    matchingMode: 'provisional',
+    matchingDataNote: 'Current role associations are provisional.',
+    ...overrides,
+  }
+}
+
 function mockCompanyApi(...companies) {
   const responses = companies.flatMap((company) => [
     {
@@ -80,7 +122,25 @@ function mockCompanyApi(...companies) {
         ]
       : []),
   ])
-  const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(responses.shift()))
+  const fetchMock = vi.fn().mockImplementation((url) => {
+    if (url.endsWith('/matching-profile')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => matchingProfile,
+      })
+    }
+
+    if (url.endsWith('/recommendations')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ recommendations: [] }),
+      })
+    }
+
+    return Promise.resolve(responses.shift())
+  })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -138,6 +198,7 @@ function CompanySwitcher() {
 
 describe('MatchDetails', () => {
   const renderExplanation = async ({ missingSkills, skillGapMessage }) => {
+    const user = userEvent.setup()
     const factors = [
       {
         name: 'skills',
@@ -164,6 +225,7 @@ describe('MatchDetails', () => {
         detail: 'Below the minimum experience level by 2.',
       },
     ]
+
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url) => {
@@ -291,10 +353,22 @@ describe('MatchDetails', () => {
     expect(
       screen.getByRole('progressbar', { name: 'Career Interest points' }),
     ).not.toHaveAttribute('aria-valuenow')
+    await user.click(
+      screen.getByRole('checkbox', {
+        name:
+          missingSkills.length > 0
+            ? 'Practice the listed skill areas'
+            : 'Build experience relevant to the role',
+      }),
+    )
     await waitFor(() => {
       expect(
-        localStorage.getItem('match-prep-profile-1-role-b-uuid'),
-      ).not.toBeNull()
+        Object.values(
+          JSON.parse(
+            localStorage.getItem('match-prep-profile-1-role-b-uuid'),
+          ),
+        ).some(Boolean),
+      ).toBe(true)
     })
   }
 
@@ -311,6 +385,110 @@ describe('MatchDetails', () => {
         'No skill gaps were identified among the curated matching associations.',
     },
   ])('renders backend explanation data $description', renderExplanation)
+
+  it('uses the current profile and fresh role match instead of stale route state', async () => {
+    const updatedProfile = {
+      ...matchingProfile,
+      skills: ['Current profile skill'],
+      updatedAt: '2026-12-02T21:00:00.000Z',
+    }
+    const latestMatch = currentRoleMatch()
+    const company = companyRecord()
+    const fetchMock = vi.fn(async (url) => {
+      if (url.endsWith('/matching-profile')) {
+        return { ok: true, status: 200, json: async () => updatedProfile }
+      }
+
+      if (url.endsWith('/recommendations')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ recommendations: [latestMatch] }),
+        }
+      }
+
+      if (url.endsWith('/companies')) {
+        return {
+          ok: true,
+          json: async () => [
+            {
+              companyId: company.companyId,
+              slug: company.slug,
+              name: company.name,
+            },
+          ],
+        }
+      }
+
+      return {
+        ok: true,
+        status: 200,
+        json: async () => company,
+      }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderMatchDetails({
+      roleId: 'role-b-uuid',
+      profile: { ...matchingProfile, skills: ['Stale profile skill'] },
+    })
+
+    expect(
+      await screen.findByRole('heading', { name: 'Match Details and Prep' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('82%')).toBeInTheDocument()
+    expect(
+      screen.getByText('Current profile skill'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Stale profile skill')).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Current role associations are provisional.'),
+    ).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:3001/api/matching-profile',
+      expect.objectContaining({ cache: 'no-store' }),
+    )
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:3001/api/recommendations',
+      expect.objectContaining({ cache: 'no-store' }),
+    )
+  })
+
+  it('directs students without a matching profile to the questionnaire', async () => {
+    const company = companyRecord()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        if (url.endsWith('/matching-profile')) {
+          return { ok: false, status: 404 }
+        }
+
+        if (url.endsWith('/recommendations')) {
+          return { ok: false, status: 404 }
+        }
+        if (url.endsWith('/companies')) {
+          return {
+            ok: true,
+            json: async () => [
+              {
+                companyId: company.companyId,
+                slug: company.slug,
+                name: company.name,
+              },
+            ],
+          }
+        }
+
+        return { ok: true, json: async () => company }
+      }),
+    )
+    renderMatchDetails()
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Complete Matching Profile',
+      }),
+    ).toHaveAttribute('href', '/profile?tab=matching')
+  })
 
   it('renders company and role information from the company API', async () => {
     mockCompanyApi(companyRecord())
@@ -390,7 +568,7 @@ describe('MatchDetails', () => {
     expect(
       screen.getByRole('progressbar', { name: 'Prep plan progress' }),
     ).toHaveAttribute('aria-valuenow', '1')
-    expect(localStorage.getItem('match-prep-role-b-uuid')).toBe(
+    expect(localStorage.getItem('match-prep-profile-b-role-b-uuid')).toBe(
       JSON.stringify({
         'general:example:role-b-uuid': true,
         'general:questions:role-b-uuid': false,
@@ -407,12 +585,12 @@ describe('MatchDetails', () => {
 
   it.each([
     '{invalid-json',
-    '[true,false,true,false]',
+    '[true,false]',
     '{"general:example:role-b-uuid":"true"}',
   ])(
     'safely resets invalid or index-based saved checklist data: %s',
     async (savedValue) => {
-      localStorage.setItem('match-prep-role-b-uuid', savedValue)
+      localStorage.setItem('match-prep-profile-b-role-b-uuid', savedValue)
       mockCompanyApi(companyRecord())
       renderMatchDetails()
 
@@ -422,27 +600,70 @@ describe('MatchDetails', () => {
       expect(
         screen.getByRole('checkbox', { name: 'Prepare one relevant example' }),
       ).not.toBeChecked()
-      expect(JSON.parse(localStorage.getItem('match-prep-role-b-uuid'))).toEqual({
-        'general:example:role-b-uuid': false,
-        'general:questions:role-b-uuid': false,
-      })
+      expect(
+        localStorage.getItem('match-prep-profile-b-role-b-uuid'),
+      ).toBe(savedValue)
     },
   )
+
+  it('leaves company-only checklist progress unmigrated without clear ownership', async () => {
+    const legacyValue = JSON.stringify([true, false, false, true])
+    localStorage.setItem('match-prep-company-b-uuid', legacyValue)
+    mockCompanyApi(companyRecord())
+    renderMatchDetails()
+
+    expect(await screen.findByText('0 of 2 steps complete')).toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', { name: 'Prepare one relevant example' }),
+    ).not.toBeChecked()
+    expect(localStorage.getItem('match-prep-company-b-uuid')).toBe(legacyValue)
+    expect(
+      localStorage.getItem('match-prep-profile-b-role-b-uuid'),
+    ).toBeNull()
+  })
 
   it('scopes saved checklist completion to the matching profile', async () => {
     const user = userEvent.setup()
     const company = companyRecord()
-    mockCompanyApi(company, company, company)
     const profileA = { ...matchingProfile, profileId: 'profile-A' }
     const profileB = { ...matchingProfile, profileId: 'profile-B' }
-    const firstProfileView = renderMatchDetails({ profile: profileA })
+    let profileRequestCount = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        if (url.endsWith('/matching-profile')) {
+          profileRequestCount += 1
+          return {
+            ok: true,
+            json: async () => (profileRequestCount === 1 ? profileA : profileB),
+          }
+        }
+        if (url.endsWith('/recommendations')) {
+          return { ok: true, json: async () => ({ recommendations: [] }) }
+        }
+        if (url.endsWith('/companies')) {
+          return {
+            ok: true,
+            json: async () => [
+              {
+                companyId: company.companyId,
+                slug: company.slug,
+                name: company.name,
+              },
+            ],
+          }
+        }
+        return { ok: true, json: async () => company }
+      }),
+    )
+    const firstProfileView = renderMatchDetails()
 
     await user.click(
       await screen.findByRole('checkbox', { name: 'Prepare one relevant example' }),
     )
     firstProfileView.unmount()
 
-    renderMatchDetails({ profile: profileB })
+    renderMatchDetails()
     expect(await screen.findByText('0 of 2 steps complete')).toBeInTheDocument()
     expect(
       screen.getByRole('checkbox', { name: 'Prepare one relevant example' }),
@@ -556,14 +777,14 @@ describe('MatchDetails', () => {
     })
     const companies = [companyB]
     localStorage.setItem(
-      'match-prep-role-b-uuid',
+      'match-prep-profile-b-role-b-uuid',
       JSON.stringify({
         'general:example:role-b-uuid': false,
         'general:questions:role-b-uuid': true,
       }),
     )
     localStorage.setItem(
-      'match-prep-role-c-uuid',
+      'match-prep-profile-b-role-c-uuid',
       JSON.stringify({
         'general:example:role-c-uuid': true,
         'general:questions:role-c-uuid': false,
@@ -748,10 +969,17 @@ describe('MatchDetails', () => {
       'http://localhost:3001/api/companies',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     )
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+    expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:3001/api/companies/company-b-uuid',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    )
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:3001/api/matching-profile',
+      expect.objectContaining({ cache: 'no-store' }),
+    )
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:3001/api/recommendations',
+      expect.objectContaining({ cache: 'no-store' }),
     )
   })
 
@@ -779,6 +1007,10 @@ describe('MatchDetails', () => {
         },
       ],
     })
+    localStorage.setItem(
+      'match-prep-profile-b-role-b-cloud',
+      JSON.stringify([false, false, true, false]),
+    )
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url) => {
@@ -865,10 +1097,21 @@ describe('MatchDetails', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Build cloud infrastructure.')).toBeInTheDocument()
     expect(
+      screen.getByRole('checkbox', {
+        name: 'Practice your top interview questions',
+      }),
+    ).toBeChecked()
+    expect(
       screen.getByRole('img', { name: 'Match score: 82%' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/Role verification: unverified/))
       .toBeInTheDocument()
+    expect(await screen.findByText('1 of 6 steps complete')).toBeInTheDocument()
+    expect(
+      JSON.parse(
+        localStorage.getItem('match-prep-profile-b-role-b-cloud'),
+      )['legacy:questions:role-b-cloud'],
+    ).toBe(true)
   })
 
   it('shows a useful not-found state for an invalid company slug', async () => {
@@ -989,7 +1232,7 @@ describe('MatchDetails', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Complete Matching Profile' }),
-    ).toHaveAttribute('href', '/matching-profile')
+    ).toHaveAttribute('href', '/profile?tab=matching')
   })
 
   it('shows a loading state while the company API responds', async () => {
@@ -997,7 +1240,25 @@ describe('MatchDetails', () => {
     const companyListResponse = new Promise((resolve) => {
       resolveCompanyList = resolve
     })
-    vi.stubGlobal('fetch', vi.fn(() => companyListResponse))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url) => {
+        if (url.endsWith('/companies')) return companyListResponse
+        if (url.endsWith('/matching-profile')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => matchingProfile,
+          })
+        }
+        if (url.endsWith('/recommendations')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({ recommendations: [] }),
+          })
+        }
+        return Promise.resolve({ ok: false, status: 404 })
+      }),
+    )
 
     renderMatchDetails({ id: 'unknown-company', includeState: false })
 

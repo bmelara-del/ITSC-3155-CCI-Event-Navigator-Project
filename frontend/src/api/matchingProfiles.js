@@ -15,7 +15,10 @@ function isMatchingProfile(value) {
 }
 
 export async function fetchMatchingProfile({ signal } = {}) {
-  const response = await fetch(`${API_BASE_URL}/matching-profile`, { signal })
+  const response = await fetch(`${API_BASE_URL}/matching-profile`, {
+    signal,
+    cache: 'no-store',
+  })
 
   if (response.status === 404) {
     return null

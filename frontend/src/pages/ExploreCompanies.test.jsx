@@ -198,7 +198,7 @@ describe('ExploreCompanies', () => {
     expect(screen.getByText('Java')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Check my match' })).toHaveAttribute(
       'href',
-      '/matching-profile',
+      '/profile?tab=matching',
     )
   })
 

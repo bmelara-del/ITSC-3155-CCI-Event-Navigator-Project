@@ -1,13 +1,22 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import Navbar from './components/Navbar.jsx'
 import Home from './pages/Home.jsx'
 import ExploreCompanies from './pages/ExploreCompanies.jsx'
 import CompanyDetails from './pages/CompanyDetails.jsx'
-import MatchingProfile from './pages/MatchingProfile.jsx'
 import Recommendations from './pages/Recommendations.jsx'
 import MatchDetails from './pages/MatchDetails.jsx'
-import StudentProfile from './pages/StudentProfile.jsx'
+import Profile from './pages/Profile.jsx'
 import './App.css'
+
+function StudentProfileRedirect() {
+  const location = useLocation()
+  return (
+    <Navigate
+      to={{ pathname: '/profile', search: location.search }}
+      replace
+    />
+  )
+}
 
 function App() {
   return (
@@ -17,13 +26,17 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/companies" element={<ExploreCompanies />} />
         <Route path="/companies/:companySlug" element={<CompanyDetails />} />
-        <Route path="/matching-profile" element={<MatchingProfile />} />
+        <Route
+          path="/matching-profile"
+          element={<Navigate to="/profile?tab=matching" replace />}
+        />
+        <Route path="/student-profile" element={<StudentProfileRedirect />} />
         <Route path="/recommendations" element={<Recommendations />} />
         <Route
           path="/recommendations/:companySlug/details"
           element={<MatchDetails />}
         />
-        <Route path="/student-profile" element={<StudentProfile />} />
+        <Route path="/profile" element={<Profile />} />
       </Routes>
     </div>
   )

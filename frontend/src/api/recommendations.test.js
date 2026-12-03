@@ -68,7 +68,7 @@ describe('fetchRecommendations', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:3001/api/recommendations',
-      { signal: controller.signal },
+      { signal: controller.signal, cache: 'no-store' },
     )
     expect(result).toEqual([recommendation])
   })

@@ -107,7 +107,7 @@ describe('CompanyDetails', () => {
     expect(screen.getAllByText('SQL')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Check my match' })).toHaveAttribute(
       'href',
-      '/matching-profile',
+      '/profile?tab=matching',
     )
   })
 

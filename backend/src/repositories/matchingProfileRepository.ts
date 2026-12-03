@@ -98,6 +98,13 @@ export function createMatchingProfileRepository(
       ]
 
       return prisma.$transaction(async (transaction) => {
+        await transaction.student.upsert({
+          where: { studentId },
+          update: {},
+          create: { studentId },
+          select: { studentId: true },
+        })
+
         const skillRecords = await Promise.all(
           skills.map((name) =>
             transaction.skill.upsert({

@@ -5,6 +5,7 @@ import { createApp } from './app.ts'
 import { createCompanyRepository } from './repositories/companyRepository.ts'
 import { createMatchingProfileRepository } from './repositories/matchingProfileRepository.ts'
 import { createRecommendationRepository } from './repositories/recommendationRepository.ts'
+import { createStudentProfileRepository } from './repositories/studentProfileRepository.ts'
 import { createRecommendationService } from './services/recommendationService.ts'
 import { DEVELOPMENT_STUDENT_ID } from './config/developmentStudent.ts'
 import { PrismaClient } from './generated/prisma/client.ts'
@@ -22,6 +23,10 @@ const matchingProfileRepository = createMatchingProfileRepository(
   prisma,
   DEVELOPMENT_STUDENT_ID,
 )
+const studentProfileRepository = createStudentProfileRepository(
+  prisma,
+  DEVELOPMENT_STUDENT_ID,
+)
 const recommendationRepository = createRecommendationRepository(prisma)
 const recommendationService = createRecommendationService(
   matchingProfileRepository,
@@ -31,6 +36,7 @@ const app = createApp(
   companyRepository,
   matchingProfileRepository,
   recommendationService,
+  studentProfileRepository,
 )
 
 const port = Number(process.env.PORT ?? 3001)

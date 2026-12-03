@@ -1,12 +1,62 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { useState } from 'react'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import StudentProfile from './StudentProfile.jsx'
+import StudentProfile, { StudentProfilePanel } from './StudentProfile.jsx'
 
-const STORAGE_KEY = 'cci-career-navigator-student-profile'
+const savedProfile = {
+  studentId: '00000000-0000-4000-8000-000000000001',
+  fullName: 'Jordan Student',
+  email: 'jordan@example.edu',
+  year: 'Junior',
+  concentration: 'Computer Science',
+  linkedIn: 'https://www.linkedin.com/in/jordan-student',
+  aboutMe: 'I enjoy building accessible web applications.',
+  createdAt: '2026-12-02T18:00:00.000Z',
+  updatedAt: '2026-12-02T19:00:00.000Z',
+}
+
+let profileStore
+let saveCount
+
+function installProfileApi({ getError = false } = {}) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url, options = {}) => {
+      if (options.method === 'PUT') {
+        saveCount += 1
+        profileStore = {
+          ...profileStore,
+          ...JSON.parse(options.body),
+          studentId: savedProfile.studentId,
+          createdAt: profileStore?.createdAt ?? savedProfile.createdAt,
+          updatedAt: '2026-12-02T20:00:00.000Z',
+        }
+        return { ok: true, json: async () => profileStore }
+      }
+
+      if (getError) {
+        return { ok: false, status: 503 }
+      }
+      return profileStore
+        ? { ok: true, json: async () => profileStore }
+        : { ok: false, status: 404 }
+    }),
+  )
+}
+
+function StudentProfileHarness({ initialProfile = null }) {
+  const [profile, setProfile] = useState(initialProfile)
+  return (
+    <StudentProfilePanel
+      profile={profile}
+      onSaved={setProfile}
+    />
+  )
+}
 
 function renderStudentProfile() {
-  return render(<StudentProfile />)
+  return render(<StudentProfileHarness />)
 }
 
 async function fillRequiredFields(user, fullName = 'Jordan Student') {
@@ -18,10 +68,16 @@ async function fillRequiredFields(user, fullName = 'Jordan Student') {
   )
 }
 
-describe('StudentProfile', () => {
+describe('StudentProfilePanel', () => {
   beforeEach(() => {
     cleanup()
-    window.localStorage.clear()
+    profileStore = null
+    saveCount = 0
+    installProfileApi()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('shows the create profile form when no saved profile exists', () => {
@@ -55,11 +111,10 @@ describe('StudentProfile', () => {
 
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
     expect(screen.getByText('Enter a valid LinkedIn URL.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Create My Profile' }))
-      .toBeInTheDocument()
+    expect(saveCount).toBe(0)
   })
 
-  it('creates a profile from entered values without storing or showing a password', async () => {
+  it('creates a personal profile through the API without storing a password', async () => {
     const user = userEvent.setup()
     renderStudentProfile()
 
@@ -79,8 +134,9 @@ describe('StudentProfile', () => {
     expect(screen.getByLabelText('Password (demo only)')).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Create Profile' }))
 
-    expect(screen.getByRole('heading', { name: 'My Profile' }))
-      .toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Personal Profile' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Jordan Student')).toBeInTheDocument()
     expect(screen.getByText('jordan@example.edu')).toBeInTheDocument()
     expect(screen.getByText('Junior')).toBeInTheDocument()
@@ -93,12 +149,9 @@ describe('StudentProfile', () => {
     expect(
       screen.getByText('I enjoy building accessible web applications.'),
     ).toBeInTheDocument()
-
-    const savedProfile = window.localStorage.getItem(STORAGE_KEY)
-    expect(savedProfile).toContain('Jordan Student')
-    expect(savedProfile).not.toContain('password')
-    expect(screen.queryByText(/14 characters/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/Password/)).not.toBeInTheDocument()
+    expect(saveCount).toBe(1)
+    expect(profileStore.fullName).toBe('Jordan Student')
+    expect(JSON.stringify(profileStore)).not.toContain('password')
   })
 
   it('omits empty optional fields from the completed profile', async () => {
@@ -108,8 +161,9 @@ describe('StudentProfile', () => {
     await fillRequiredFields(user, 'Casey Student')
     await user.click(screen.getByRole('button', { name: 'Create Profile' }))
 
-    expect(screen.getByRole('heading', { name: 'My Profile' }))
-      .toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Personal Profile' }),
+    ).toBeInTheDocument()
     expect(screen.queryByText('Email (optional)')).not.toBeInTheDocument()
     expect(screen.queryByText('LinkedIn (optional)')).not.toBeInTheDocument()
     expect(screen.queryByText('About Me (optional)')).not.toBeInTheDocument()
@@ -117,32 +171,43 @@ describe('StudentProfile', () => {
 
   it('prefills saved information when editing and persists updates', async () => {
     const user = userEvent.setup()
-    renderStudentProfile()
+    render(
+      <StudentProfileHarness
+        initialProfile={{ ...savedProfile, fullName: 'Taylor Student' }}
+      />,
+    )
 
-    await fillRequiredFields(user, 'Taylor Student')
-    await user.click(screen.getByRole('button', { name: 'Create Profile' }))
     await user.click(screen.getByRole('button', { name: 'Edit Profile' }))
-
     expect(screen.getByLabelText('Full Name')).toHaveValue('Taylor Student')
     await user.clear(screen.getByLabelText('Full Name'))
     await user.type(screen.getByLabelText('Full Name'), 'Taylor Updated')
     await user.click(screen.getByRole('button', { name: 'Save Profile' }))
 
-    expect(screen.getByText('Taylor Updated')).toBeInTheDocument()
-    expect(window.localStorage.getItem(STORAGE_KEY)).toContain('Taylor Updated')
+    expect(await screen.findByText('Taylor Updated')).toBeInTheDocument()
+    expect(profileStore.fullName).toBe('Taylor Updated')
+    expect(saveCount).toBe(1)
   })
 
-  it('loads the completed profile again from localStorage', async () => {
-    const user = userEvent.setup()
-    const { unmount } = renderStudentProfile()
+  it('loads the completed profile from the API on a direct load', async () => {
+    profileStore = savedProfile
+    const { unmount } = render(<StudentProfile />)
 
-    await fillRequiredFields(user, 'Morgan Student')
-    await user.click(screen.getByRole('button', { name: 'Create Profile' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Personal Profile' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Jordan Student')).toBeInTheDocument()
+
     unmount()
+  })
 
-    renderStudentProfile()
-    expect(screen.getByRole('heading', { name: 'My Profile' }))
+  it('shows a retryable load error', async () => {
+    installProfileApi({ getError: true })
+    render(<StudentProfile />)
+
+    expect(
+      await screen.findByText('Your student profile could not be loaded.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' }))
       .toBeInTheDocument()
-    expect(screen.getByText('Morgan Student')).toBeInTheDocument()
   })
 })

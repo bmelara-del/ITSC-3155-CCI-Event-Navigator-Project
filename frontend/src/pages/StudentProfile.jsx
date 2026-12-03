@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { fetchStudentProfile, saveStudentProfile } from '../api/studentProfiles.js'
 import './StudentProfile.css'
-
-const STORAGE_KEY = 'cci-career-navigator-student-profile'
 
 const emptyProfile = {
   fullName: '',
@@ -30,50 +29,25 @@ const profileFields = [
   { key: 'linkedIn', label: 'LinkedIn', optional: true, icon: '🔗' },
 ]
 
-function isProfile(value) {
+function hasCompletedProfile(profile) {
   return (
-    value !== null &&
-    typeof value === 'object' &&
-    typeof value.fullName === 'string' &&
-    typeof value.email === 'string' &&
-    typeof value.year === 'string' &&
-    typeof value.concentration === 'string' &&
-    typeof value.linkedIn === 'string' &&
-    typeof value.aboutMe === 'string'
+    typeof profile?.fullName === 'string' &&
+    profile.fullName.trim().length > 0 &&
+    typeof profile.year === 'string' &&
+    profile.year.trim().length > 0 &&
+    typeof profile.concentration === 'string' &&
+    profile.concentration.trim().length > 0
   )
 }
 
-function loadProfile() {
-  try {
-    const storedProfile = window.localStorage.getItem(STORAGE_KEY)
-    if (!storedProfile) {
-      return { profile: null, error: '' }
-    }
-
-    const parsedProfile = JSON.parse(storedProfile)
-    if (!isProfile(parsedProfile)) {
-      return {
-        profile: null,
-        error: 'Your saved profile could not be read. Please create it again.',
-      }
-    }
-
-    return {
-      profile: {
-        fullName: parsedProfile.fullName,
-        email: parsedProfile.email,
-        year: parsedProfile.year,
-        concentration: parsedProfile.concentration,
-        linkedIn: parsedProfile.linkedIn,
-        aboutMe: parsedProfile.aboutMe,
-      },
-      error: '',
-    }
-  } catch {
-    return {
-      profile: null,
-      error: 'Your saved profile could not be read. Please create it again.',
-    }
+function toFormValues(profile) {
+  return {
+    fullName: profile?.fullName ?? '',
+    email: profile?.email ?? '',
+    year: profile?.year ?? '',
+    concentration: profile?.concentration ?? '',
+    linkedIn: profile?.linkedIn ?? '',
+    aboutMe: profile?.aboutMe ?? '',
   }
 }
 
@@ -187,6 +161,7 @@ function StudentProfileForm({ initialProfile, onSave, onCancel, isEditing }) {
   const [values, setValues] = useState(initialProfile)
   const [errors, setErrors] = useState({})
   const [saveError, setSaveError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
 
   function updateField(key) {
     return (event) => {
@@ -195,7 +170,7 @@ function StudentProfileForm({ initialProfile, onSave, onCancel, isEditing }) {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const profile = Object.fromEntries(
@@ -209,23 +184,26 @@ function StudentProfileForm({ initialProfile, onSave, onCancel, isEditing }) {
       return
     }
 
+    setIsSaving(true)
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile))
-      onSave(profile)
-    } catch {
+      await onSave(profile)
+    } catch (error) {
       setSaveError(
-        'Your profile could not be saved in this browser. Check your browser storage settings and try again.',
+        error instanceof Error
+          ? error.message
+          : 'Your profile could not be saved. Please try again.',
       )
+    } finally {
+      setIsSaving(false)
     }
   }
 
   return (
     <>
       <header className="student-profile__intro">
-        <h1>{isEditing ? 'Edit My Profile' : 'Create My Profile'}</h1>
+        <h2>{isEditing ? 'Edit My Profile' : 'Create My Profile'}</h2>
         <p>
-          Manage your basic information. This is separate from your matching
-          information.
+          Manage your personal information.
         </p>
       </header>
 
@@ -310,12 +288,21 @@ function StudentProfileForm({ initialProfile, onSave, onCancel, isEditing }) {
               className="student-profile__secondary-button"
               type="button"
               onClick={onCancel}
+              disabled={isSaving}
             >
               Cancel
             </button>
           )}
-          <button className="student-profile__submit" type="submit">
-            {isEditing ? 'Save Profile' : 'Create Profile'}
+          <button
+            className="student-profile__submit"
+            type="submit"
+            disabled={isSaving}
+          >
+            {isSaving
+              ? 'Saving Profile...'
+              : isEditing
+                ? 'Save Profile'
+                : 'Create Profile'}
           </button>
         </div>
       </form>
@@ -327,7 +314,7 @@ function StudentProfileView({ profile, onEdit }) {
   return (
     <>
       <header className="student-profile__intro">
-        <h1>My Profile</h1>
+        <h2>Personal Profile</h2>
       </header>
       <section
         className="student-profile__form-panel student-profile__completed"
@@ -389,43 +376,113 @@ function StudentProfileView({ profile, onEdit }) {
   )
 }
 
-function StudentProfile() {
-  const [storedProfile, setStoredProfile] = useState(loadProfile)
+export function StudentProfilePanel({
+  profile,
+  status = 'loaded',
+  error = '',
+  onRetry,
+  onSaved,
+  embedded = true,
+}) {
   const [isEditing, setIsEditing] = useState(false)
 
-  function handleSave(profile) {
-    setStoredProfile({ profile, error: '' })
+  async function handleSave(values) {
+    const savedProfile = await saveStudentProfile(values)
+    onSaved(savedProfile)
     setIsEditing(false)
   }
 
-  function handleCancel() {
-    setIsEditing(false)
-  }
+  const isComplete = hasCompletedProfile(profile)
+  const className = `student-profile${embedded ? ' student-profile--embedded' : ''}`
 
-  function handleEdit() {
-    setIsEditing(true)
+  if (status === 'loading') {
+    return (
+      <section className={className} role="status">
+        <p>Loading your personal profile...</p>
+      </section>
+    )
   }
-
-  const profile = storedProfile.profile
 
   return (
-    <main className="student-profile">
-      {storedProfile.error && (
+    <section className={className}>
+      {status === 'error' && (
         <p className="student-profile__error" role="alert">
-          {storedProfile.error}
+          {error}
+          {onRetry && (
+            <button type="button" onClick={onRetry}>
+              Try again
+            </button>
+          )}
         </p>
       )}
-      {profile && !isEditing ? (
-        <StudentProfileView profile={profile} onEdit={handleEdit} />
+      {isComplete && !isEditing ? (
+        <StudentProfileView
+          profile={toFormValues(profile)}
+          onEdit={() => setIsEditing(true)}
+        />
       ) : (
         <StudentProfileForm
-          key={isEditing ? 'edit' : 'create'}
-          initialProfile={profile || emptyProfile}
+          key={`${isEditing ? 'edit' : 'create'}-${profile?.updatedAt ?? ''}`}
+          initialProfile={toFormValues(profile ?? emptyProfile)}
           onSave={handleSave}
-          onCancel={handleCancel}
-          isEditing={isEditing}
+          onCancel={isEditing ? () => setIsEditing(false) : undefined}
+          isEditing={isEditing || isComplete}
         />
       )}
+    </section>
+  )
+}
+
+function StudentProfile() {
+  const [loadState, setLoadState] = useState({
+    status: 'loading',
+    profile: null,
+    error: '',
+  })
+  const [retryCount, setRetryCount] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    const controller = new AbortController()
+
+    fetchStudentProfile({ signal: controller.signal })
+      .then((profile) => {
+        if (active) {
+          setLoadState({ status: 'loaded', profile, error: '' })
+        }
+      })
+      .catch((loadError) => {
+        if (active && loadError?.name !== 'AbortError') {
+          setLoadState({
+            status: 'error',
+            profile: null,
+            error:
+              loadError instanceof Error
+                ? loadError.message
+                : 'Your personal profile could not be loaded.',
+          })
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [retryCount])
+
+  return (
+    <main>
+      <StudentProfilePanel
+        {...loadState}
+        embedded={false}
+        onRetry={() => {
+          setLoadState({ status: 'loading', profile: null, error: '' })
+          setRetryCount((count) => count + 1)
+        }}
+        onSaved={(profile) => {
+          setLoadState({ status: 'loaded', profile, error: '' })
+        }}
+      />
     </main>
   )
 }

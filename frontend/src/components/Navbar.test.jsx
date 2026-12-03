@@ -16,6 +16,9 @@ describe('Navbar', () => {
 
     expect(navigation).toHaveAccessibleName('Main navigation')
     expect(
+      within(navigation).getAllByRole('link', { name: 'My Profile' }),
+    ).toHaveLength(1)
+    expect(
       screen.getByRole('link', { name: 'CCI Career Navigator home' }),
     ).toHaveAttribute('href', '/')
     expect(
@@ -25,17 +28,16 @@ describe('Navbar', () => {
       'href',
       '/companies',
     )
-    expect(screen.getByRole('link', { name: 'My Matching Profile' })).toHaveAttribute(
-      'href',
-      '/matching-profile',
-    )
+    expect(
+      within(navigation).queryByRole('link', { name: 'My Matching Profile' }),
+    ).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Recommendations' })).toHaveAttribute(
       'href',
       '/recommendations',
     )
     expect(screen.getByRole('link', { name: 'My Profile' })).toHaveAttribute(
       'href',
-      '/student-profile',
+      '/profile',
     )
   })
 
@@ -72,9 +74,9 @@ describe('Navbar', () => {
 
   it.each([
     { path: '/companies', label: 'Explore Companies' },
-    { path: '/matching-profile', label: 'My Matching Profile' },
     { path: '/recommendations', label: 'Recommendations' },
-    { path: '/student-profile', label: 'My Profile' },
+    { path: '/profile', label: 'My Profile' },
+    { path: '/profile?tab=matching', label: 'My Profile' },
   ])('marks $label as current at $path', ({ path, label }) => {
     render(
       <MemoryRouter initialEntries={[path]}>
@@ -119,7 +121,7 @@ describe('Navbar', () => {
         <Routes>
           <Route path="/" element={<h1>Home page</h1>} />
           <Route path="/companies" element={<h1>Companies page</h1>} />
-          <Route path="/student-profile" element={<h1>Student Profile</h1>} />
+          <Route path="/profile" element={<h1>Student Profile</h1>} />
         </Routes>
       </MemoryRouter>,
     )
@@ -146,12 +148,11 @@ describe('Navbar', () => {
         <Navbar />
         <Routes>
           <Route path="/" element={<h1>Home page</h1>} />
-          <Route path="/student-profile" element={<h1>Student Profile</h1>} />
+          <Route path="/profile" element={<h1>Student Profile</h1>} />
         </Routes>
       </MemoryRouter>,
     )
 
-    await user.tab()
     await user.tab()
     await user.tab()
     await user.tab()

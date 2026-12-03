@@ -218,7 +218,7 @@ npm run db:generate
 ```
 
 - `db:validate` checks that `prisma/schema.prisma` is valid.
-- `db:migrate:deploy` applies pending, committed SQL migrations in `backend/prisma/migrations/` to the database selected by `DATABASE_URL`. The current migrations are `20261114000000_init` and `20261114010000_saved_matching_profiles`.
+- `db:migrate:deploy` applies pending, committed SQL migrations in `backend/prisma/migrations/` to the database selected by `DATABASE_URL`. The current migrations are `20261114000000_init`, `20261114010000_saved_matching_profiles`, `20261128214900_employer_career_metadata`, and `20261202194500_student_profiles`.
 - `db:generate` regenerates the Prisma Client in `backend/src/generated/prisma/` from the current schema.
 
 **Creating a migration is different from applying one.** A developer changing `backend/prisma/schema.prisma` creates a new migration with `npm run db:migrate:dev` on their development database, reviews the generated SQL, and commits the schema and migration together. Teammates applying that already committed migration run `npm run db:migrate:deploy`; it applies pending migration files and does not create a new migration. Do not use `db:migrate:dev` just to update an existing local database.

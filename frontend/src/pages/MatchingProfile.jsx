@@ -197,7 +197,12 @@ function ExperienceOption({ level, checked, onChange }) {
   )
 }
 
-function MatchingProfileQuestionnaire({ profile, onCancel, onSaved }) {
+function MatchingProfileQuestionnaire({
+  profile,
+  onCancel,
+  onSaved,
+  embedded = false,
+}) {
   const [careerInterest, setCareerInterest] = useState(
     profile?.careerInterest ?? 'Software Engineering',
   )
@@ -285,9 +290,11 @@ function MatchingProfileQuestionnaire({ profile, onCancel, onSaved }) {
   }
 
   return (
-    <main className="matching-profile">
+    <section
+      className={`matching-profile${embedded ? ' matching-profile--embedded' : ''}`}
+    >
       <header className="matching-profile__intro">
-        <h1>{profile ? 'Edit My Matching Profile' : 'Create My Matching Profile'}</h1>
+        <h2>{profile ? 'Edit My Matching Profile' : 'Create My Matching Profile'}</h2>
         <p>
           Tell us about your background and interest so we can recommend
           companies that align with your goals
@@ -456,7 +463,73 @@ function MatchingProfileQuestionnaire({ profile, onCancel, onSaved }) {
           </p>
         )}
       </form>
-    </main>
+    </section>
+  )
+}
+
+export function MatchingProfilePanel({
+  loadState,
+  onRetry,
+  onSaved,
+  embedded = true,
+}) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
+
+  if (loadState.status === 'loading') {
+    return (
+      <section
+        className="matching-profile__load-state"
+        role="status"
+      >
+        <h2>Loading your matching profile</h2>
+        <p>Checking for a saved questionnaire before continuing.</p>
+      </section>
+    )
+  }
+
+  if (loadState.status === 'error') {
+    return (
+      <section className="matching-profile__load-state" role="alert">
+        <h2>Your matching profile could not be loaded</h2>
+        <p>{loadState.error}</p>
+        <button type="button" onClick={onRetry}>
+          Try again
+        </button>
+      </section>
+    )
+  }
+
+  if (loadState.profile && !isEditing) {
+    return (
+      <SavedMatchingProfile
+        profile={loadState.profile}
+        successMessage={successMessage}
+        embedded={embedded}
+        showRecommendations={!embedded}
+        onEdit={() => {
+          setSuccessMessage('')
+          setIsEditing(true)
+        }}
+      />
+    )
+  }
+
+  return (
+    <MatchingProfileQuestionnaire
+      profile={loadState.profile}
+      embedded={embedded}
+      onCancel={
+        loadState.profile
+          ? () => setIsEditing(false)
+          : undefined
+      }
+      onSaved={(profile) => {
+        onSaved(profile)
+        setIsEditing(false)
+        setSuccessMessage('Your matching profile was saved successfully.')
+      }}
+    />
   )
 }
 
@@ -467,9 +540,6 @@ function MatchingProfile() {
     error: '',
   })
   const [retryCount, setRetryCount] = useState(0)
-  const [isEditing, setIsEditing] = useState(false)
-  const [successMessage, setSuccessMessage] = useState('')
-
   useEffect(() => {
     let active = true
 
@@ -497,56 +567,20 @@ function MatchingProfile() {
     }
   }, [retryCount])
 
-  if (loadState.status === 'loading') {
-    return (
-      <main className="matching-profile__load-state" role="status">
-        <h1>Loading your matching profile</h1>
-        <p>Checking for a saved questionnaire before continuing.</p>
-      </main>
-    )
-  }
-
-  if (loadState.status === 'error') {
-    return (
-      <main className="matching-profile__load-state" role="alert">
-        <h1>Your matching profile could not be loaded</h1>
-        <p>{loadState.error}</p>
-        <button
-          type="button"
-          onClick={() => {
-            setLoadState({ status: 'loading', profile: null, error: '' })
-            setRetryCount((count) => count + 1)
-          }}
-        >
-          Try again
-        </button>
-      </main>
-    )
-  }
-
-  if (loadState.profile && !isEditing) {
-    return (
-      <SavedMatchingProfile
-        profile={loadState.profile}
-        successMessage={successMessage}
-        onEdit={() => {
-          setSuccessMessage('')
-          setIsEditing(true)
-        }}
-      />
-    )
-  }
-
   return (
-    <MatchingProfileQuestionnaire
-      profile={loadState.profile}
-      onCancel={loadState.profile ? () => setIsEditing(false) : undefined}
-      onSaved={(profile) => {
-        setLoadState({ status: 'loaded', profile, error: '' })
-        setIsEditing(false)
-        setSuccessMessage('Your matching profile was saved successfully.')
-      }}
-    />
+    <main>
+      <MatchingProfilePanel
+        loadState={loadState}
+        onRetry={() => {
+          setLoadState({ status: 'loading', profile: null, error: '' })
+          setRetryCount((count) => count + 1)
+        }}
+        onSaved={(profile) => {
+          setLoadState({ status: 'loaded', profile, error: '' })
+        }}
+        embedded={false}
+      />
+    </main>
   )
 }
 
