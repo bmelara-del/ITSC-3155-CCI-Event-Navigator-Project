@@ -335,30 +335,34 @@ describe('Profile', () => {
     )
   })
 
-  it('imports an existing browser profile without discarding it on initial load', async () => {
-    const legacyProfile = {
-      fullName: 'Casey Legacy',
-      email: 'casey@example.edu',
-      year: 'Senior',
-      concentration: 'Cybersecurity',
-      linkedIn: '',
-      aboutMe: 'Previously saved in this browser.',
-    }
-    window.localStorage.setItem(
-      'cci-career-navigator-student-profile',
-      JSON.stringify(legacyProfile),
-    )
-    const api = installProfileApi({ student: null })
+  it('migrates an existing browser profile and removes its local copy after saving', async () => {
+  const legacyProfile = {
+    fullName: 'Casey Legacy',
+    email: 'casey@example.edu',
+    year: 'Senior',
+    concentration: 'Cybersecurity',
+    linkedIn: '',
+    aboutMe: 'Previously saved in this browser.',
+  }
 
-    renderProfile()
+  window.localStorage.setItem(
+    'cci-career-navigator-student-profile',
+    JSON.stringify(legacyProfile),
+  )
 
-    expect(
-      await screen.findByRole('heading', { name: 'Casey Legacy' }),
-    ).toBeInTheDocument()
-    expect(api.getStudent().concentration).toBe('Cybersecurity')
-    expect(window.localStorage.getItem('cci-career-navigator-student-profile'))
-      .toContain('Casey Legacy')
-  })
+  const api = installProfileApi({ student: null })
+
+  renderProfile()
+
+  expect(
+    await screen.findByRole('heading', { name: 'Casey Legacy' }),
+  ).toBeInTheDocument()
+
+  expect(api.getStudent().concentration).toBe('Cybersecurity')
+  expect(
+    window.localStorage.getItem('cci-career-navigator-student-profile'),
+  ).toBeNull()
+})
 
   it('keeps profile errors independent', async () => {
     installProfileApi({ studentError: true, matching: null })
