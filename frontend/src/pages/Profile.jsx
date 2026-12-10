@@ -71,12 +71,23 @@ function readLegacyStudentProfile() {
   }
 }
 
+
 async function loadStudentProfile(signal) {
   const legacy = readLegacyStudentProfile()
 
+  function removeLegacyProfile() {
+    try {
+      window.localStorage.removeItem(LEGACY_STUDENT_PROFILE_KEY)
+    } catch {
+      // Storage may be unavailable, so cleanup should not interrupt profile loading.
+    }
+  }
+
   try {
     const profile = await fetchStudentProfile({ signal })
+
     if (isCompleteStudentProfile(profile)) {
+      removeLegacyProfile()
       return { status: 'loaded', profile, error: '' }
     }
 
@@ -94,6 +105,7 @@ async function loadStudentProfile(signal) {
 
     try {
       const savedProfile = await saveStudentProfile(legacy.profile)
+      removeLegacyProfile()
       return { status: 'loaded', profile: savedProfile, error: '' }
     } catch (error) {
       return {
